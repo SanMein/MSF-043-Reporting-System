@@ -1,0 +1,68 @@
+{
+  "id": "./",
+  "name": "MSF-043 — Система игровых рапортов",
+  "short_name": "MSF-043",
+  "description": "Локальное оформление документов вымышленной игровой ЧВК «MSF-043». Не реальная военная или охранная организация.",
+  "lang": "ru",
+  "dir": "ltr",
+  "version": "0.0.6",
+  "start_url": "./index.html#/reports",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#EFECE5",
+  "theme_color": "#EFECE5",
+  "categories": [
+    "utilities",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Создать рапорт",
+      "short_name": "Рапорты",
+      "url": "./index.html#/reports",
+      "icons": [
+        {
+          "src": "./assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Открыть черновики",
+      "short_name": "Черновики",
+      "url": "./index.html#/drafts",
+      "icons": [
+        {
+          "src": "./assets/icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
+  ]
+}

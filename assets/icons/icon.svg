@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
+  <title id="title">MSF-043</title>
+  <desc id="description">Геометрический знак системы рапортов игрового проекта</desc>
+  <rect width="512" height="512" fill="#1A1D22"/>
+  <path d="M56 56H456V456H56Z" fill="none" stroke="#454D5B" stroke-width="12"/>
+  <path d="M56 56H176V76H76V176H56Z" fill="#F08A3C"/>
+  <path d="M336 436H456V336H436V416H336Z" fill="#F08A3C"/>
+  <text x="256" y="238" fill="#E7EBF0" font-family="Consolas, monospace" font-size="104" font-weight="700" text-anchor="middle">MSF</text>
+  <text x="256" y="356" fill="#F08A3C" font-family="Consolas, monospace" font-size="112" font-weight="700" text-anchor="middle">043</text>
+</svg>
