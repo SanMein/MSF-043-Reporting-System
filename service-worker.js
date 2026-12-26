@@ -1,7 +1,8 @@
 /* Офлайн-кэш MSF-043. Версия должна совпадать с PROJECT_VERSION. */
 const CACHE_PREFIX = 'msf043-';
 const CACHE_VERSION = 'v0.0.6';
-const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}`;
+const CACHE_REVISION = 'r1';
+const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}-${CACHE_REVISION}`;
 
 const PRECACHE_URLS = [
   './',
@@ -27,6 +28,8 @@ const PRECACHE_URLS = [
   './assets/data/reports.js',
   './assets/data/themes.js',
   './assets/js/app.js',
+  './assets/js/access-control.js',
+  './assets/js/webhook.js',
   './assets/js/theme.js',
   './assets/js/utils.js',
   './assets/js/formatters.js',

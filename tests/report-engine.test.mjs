@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { REPORT_DEFINITIONS, createEmptyReportData, getReportDefinition } from '../assets/data/reports.js';
+import { REPORT_DEFINITIONS, createEmptyReportData, getAllFields, getReportDefinition, resolveFieldOptions } from '../assets/data/reports.js';
 import { REPORT_DISCLAIMER } from '../assets/data/project.js';
 import {
   createReportText,
@@ -133,17 +133,17 @@ test('будущая дата запрещена только для завер�
 
 test('повышение требует более высокий грейд', () => {
   const report = getReportDefinition('promotion');
-  assert.ok(errorIds(report, { ...report.example, newGrade: 'K2' }).includes('newGrade'));
-  assert.ok(errorIds(report, { ...report.example, newGrade: 'K1' }).includes('newGrade'));
-  assert.deepEqual(validateReport(report, { ...report.example, newGrade: 'K4' }, options), []);
+  assert.ok(errorIds(report, { ...report.example, newGrade: 'К2' }).includes('newGrade'));
+  assert.ok(errorIds(report, { ...report.example, newGrade: 'К1' }).includes('newGrade'));
+  assert.deepEqual(validateReport(report, { ...report.example, newGrade: 'К4' }, options), []);
 });
 
 test('понижение требует более низкий грейд', () => {
   const report = getReportDefinition('discipline');
-  const base = { ...report.example, penaltyType: 'downgrade-combat', newGrade: 'K3' };
+  const base = { ...report.example, penaltyType: 'downgrade-combat', newGrade: 'К3' };
   assert.ok(errorIds(report, base).includes('newGrade'));
-  assert.ok(errorIds(report, { ...base, newGrade: 'K4' }).includes('newGrade'));
-  assert.deepEqual(validateReport(report, { ...base, newGrade: 'K2' }, options), []);
+  assert.ok(errorIds(report, { ...base, newGrade: 'К4' }).includes('newGrade'));
+  assert.deepEqual(validateReport(report, { ...base, newGrade: 'К2' }, options), []);
 });
 
 test('уровень корпуса должен принадлежать выбранному корпусу', () => {
@@ -151,16 +151,16 @@ test('уровень корпуса должен принадлежать выб
   const specialized = {
     ...promotion.example,
     promotionType: 'specialized',
-    targetCorps: 'SSC',
-    targetGrade: 'SSC-3'
+    targetCorps: 'КУО',
+    targetGrade: 'КУО-3'
   };
   assert.deepEqual(validateReport(promotion, specialized, options), []);
-  assert.ok(errorIds(promotion, { ...specialized, targetGrade: 'RSC-3' }).includes('targetGrade'));
+  assert.ok(errorIds(promotion, { ...specialized, targetGrade: 'КРО-3' }).includes('targetGrade'));
 
   const discipline = getReportDefinition('discipline');
-  const downgrade = { ...discipline.example, penaltyType: 'downgrade-specialized', newCorpsGrade: 'RSC-2' };
+  const downgrade = { ...discipline.example, penaltyType: 'downgrade-specialized', newCorpsGrade: 'КРО-2' };
   assert.deepEqual(validateReport(discipline, downgrade, options), []);
-  assert.ok(errorIds(discipline, { ...downgrade, newCorpsGrade: 'SSC-2' }).includes('newCorpsGrade'));
+  assert.ok(errorIds(discipline, { ...downgrade, newCorpsGrade: 'КУО-2' }).includes('newCorpsGrade'));
 });
 
 test('численность группы ограничена целыми значениями от 1 до 50', () => {
@@ -169,4 +169,24 @@ test('численность группы ограничена целыми зн
     assert.ok(errorIds(report, { ...report.example, totalCount: count }).includes('totalCount'), String(count));
   }
   assert.deepEqual(validateReport(report, { ...report.example, totalCount: 50 }, options), []);
+});
+
+test('кириллические справочники соответствуют регламенту и мигрируют старые черновики', () => {
+  const promotion = getReportDefinition('promotion');
+  const migrated = sanitizeReportData(promotion, {
+    ...promotion.example,
+    applicantGrade: 'K4',
+    applicantCorps: 'SSC',
+    subjectGrade: 'K2',
+    subjectCorps: 'RSC'
+  });
+  assert.equal(migrated.applicantGrade, 'К4');
+  assert.equal(migrated.applicantCorps, 'КУО');
+  assert.equal(migrated.subjectGrade, 'К2');
+  assert.equal(migrated.subjectCorps, 'КРО');
+
+  const targetGrade = getAllFields(promotion).find((field) => field.id === 'targetGrade');
+  const grades = resolveFieldOptions(targetGrade, { targetCorps: 'КУО' });
+  assert.equal(grades[0].label, 'КУО-1 — Стажёр');
+  assert.equal(grades.at(-1).label, 'КУО-4 — Командир корпуса');
 });

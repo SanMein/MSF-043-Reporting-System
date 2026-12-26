@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Локальная система оформления пяти рапортов вымышленной игровой ЧВК «MSF-043». Черновики, проверка полей, Markdown и офлайн-режим.">
   <meta name="theme-color" content="#121417">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://discord.com https://canary.discord.com https://ptb.discord.com https://discordapp.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Создание рапорта — MSF-043 · Система рапортов</title>
   <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
@@ -43,15 +43,19 @@
       <div class="sidebar-status">
         <section class="status-card" aria-labelledby="access-title">
           <h2 id="access-title">Уровень оформления</h2>
-          <label class="field-label" for="access-level">Текущий уровень</label>
-          <select class="form-select" id="access-level">
-            <option value="delta">Дельта</option>
-            <option value="gamma">Гамма</option>
-            <option value="beta">Бета</option>
-            <option value="alpha">Альфа</option>
-          </select>
+          <p class="access-current">Текущий уровень: <strong id="access-level-name">Дельта</strong></p>
           <p class="status-description" id="access-description"></p>
-          <p class="status-note">Игровая настройка, не аутентификация.</p>
+          <form id="access-code-form" class="access-code-form">
+            <label class="field-label" for="access-code-input">Код доступа</label>
+            <div class="access-code-row">
+              <input class="form-input" id="access-code-input" type="password" maxlength="128" autocomplete="off" spellcheck="false" placeholder="Введите код" aria-describedby="access-code-help access-code-error">
+              <button class="secondary-button" id="access-code-submit" type="submit">Применить</button>
+            </div>
+            <p class="field-help" id="access-code-help">Регистр важен. Введённый код не сохраняется.</p>
+            <p class="field-error" id="access-code-error" role="alert" hidden></p>
+          </form>
+          <button class="secondary-button access-reset-button" id="access-code-reset" type="button">Сбросить до Дельты</button>
+          <p class="status-note">Игровой код переключает только оформление и не является аутентификацией.</p>
         </section>
         <section class="status-card system-status" aria-labelledby="system-title">
           <h2 id="system-title">Состояние приложения</h2>
@@ -63,7 +67,7 @@
             <span class="status-dot" aria-hidden="true"></span>
             <span id="offline-status">Регистрация офлайн-кэша</span>
           </div>
-          <p class="status-note">Введённые данные не отправляются на сервер.</p>
+          <p class="status-note">Данные отправляются внешнему сервису только после вашего явного подтверждения.</p>
         </section>
       </div>
     </aside>

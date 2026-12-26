@@ -1,8 +1,8 @@
-import { createEmptyReportData, getAllFields, resolveFieldOptions } from '../data/reports.js';
+import { createEmptyReportData, getAllFields, normalizeSelectValue, resolveFieldOptions } from '../data/reports.js';
 import { formatReport } from './formatters.js';
 import { getMoscowTimestamp, parseDateTime } from './utils.js';
 
-const GRADE_RANK = { Ku: 0, K1: 1, K2: 2, K3: 3, K4: 4, K5: 5, K6: 6 };
+const GRADE_RANK = { Ку: 0, К1: 1, К2: 2, К3: 3, К4: 4, К5: 5, К6: 6 };
 
 export function isFieldVisible(field, data) {
   if (!field.visibleWhen) return true;
@@ -36,6 +36,7 @@ export function sanitizeReportData(definition, input = {}) {
     let current = String(candidate);
     if (field.type !== 'textarea') current = current.replace(/[\r\n]+/g, ' ');
     if (field.maxLength) current = current.slice(0, field.maxLength);
+    if (field.type === 'select') current = normalizeSelectValue(current);
     data[field.id] = current;
   }
   return data;

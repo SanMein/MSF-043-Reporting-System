@@ -8,6 +8,7 @@ import {
   validateReport
 } from './report-engine.js';
 import { copyText, downloadText, element, pluralize, safeFilename } from './utils.js';
+import { parseDiscordWebhookUrl, sendDiscordWebhook, splitWebhookMessage } from './webhook.js';
 
 export class ReportForm {
   constructor({
@@ -72,7 +73,7 @@ export class ReportForm {
     this.form = element('form', 'report-form');
     this.form.id = 'report-form';
     this.form.noValidate = true;
-    const requiredNote = element('p', 'required-note', '* Поля, обязательные для копирования и выгрузки');
+    const requiredNote = element('p', 'required-note', '* Поля, обязательные для копирования, выгрузки и отправки');
     this.form.append(requiredNote);
 
     for (const section of this.definition.sections) {
@@ -107,13 +108,41 @@ export class ReportForm {
     this.preview.id = 'report-preview';
     this.preview.tabIndex = 0;
     this.preview.setAttribute('aria-label', 'Текст подготовленного рапорта');
-    const previewNote = element('p', 'preview-note', 'Текст остаётся на этом устройстве. Перед публикацией проверьте ограничения выбранного сервиса.');
+    const previewNote = element('p', 'preview-note', 'Без явной отправки текст остаётся на этом устройстве. Перед публикацией проверьте содержимое и ограничения сервиса.');
     const previewActions = element('div', 'preview-actions');
     previewActions.append(
       this.actionButton('copy', 'Скопировать текст', 'primary-button'),
       this.actionButton('download', 'Скачать Markdown', 'secondary-button')
     );
-    previewPanel.append(previewHeader, this.preview, previewNote, previewActions);
+
+    this.webhookForm = element('form', 'webhook-form');
+    this.webhookForm.id = 'webhook-form';
+    this.webhookForm.noValidate = true;
+    const webhookTitle = element('h3', '', 'Отправка через webhook');
+    const webhookLabel = element('label', 'field-label', 'HTTPS-адрес webhook Discord');
+    webhookLabel.htmlFor = 'webhook-url';
+    this.webhookInput = element('input', 'form-input');
+    this.webhookInput.id = 'webhook-url';
+    this.webhookInput.type = 'password';
+    this.webhookInput.maxLength = 512;
+    this.webhookInput.autocomplete = 'off';
+    this.webhookInput.spellcheck = false;
+    this.webhookInput.placeholder = 'Вставьте адрес из настроек канала';
+    this.webhookInput.setAttribute('aria-describedby', 'webhook-help webhook-error');
+    this.webhookSubmit = element('button', 'primary-button', 'Отправить в Discord');
+    this.webhookSubmit.id = 'webhook-submit';
+    this.webhookSubmit.type = 'submit';
+    const webhookRow = element('div', 'webhook-form-row');
+    webhookRow.append(this.webhookInput, this.webhookSubmit);
+    const webhookHelp = element('p', 'field-help', 'Адрес не сохраняется. Отправка выполняется только после отдельного подтверждения.');
+    webhookHelp.id = 'webhook-help';
+    this.webhookError = element('p', 'field-error');
+    this.webhookError.id = 'webhook-error';
+    this.webhookError.setAttribute('role', 'alert');
+    this.webhookError.hidden = true;
+    this.webhookForm.append(webhookTitle, webhookLabel, webhookRow, webhookHelp, this.webhookError);
+
+    previewPanel.append(previewHeader, this.preview, previewNote, previewActions, this.webhookForm);
     layout.append(formPanel, previewPanel);
     this.container.append(layout);
 
@@ -263,7 +292,7 @@ export class ReportForm {
         this.focusErrorSummary();
         this.onNotify('Форма содержит ошибки. Исправьте выделенные поля перед продолжением.', 'error');
       } else {
-        this.onNotify('Форма заполнена. Можно копировать текст или скачать файл.', 'success');
+        this.onNotify('Форма заполнена. Можно скопировать текст, скачать файл или настроить отправку webhook.', 'success');
       }
     }, { signal });
     this.form.addEventListener('keydown', (event) => {
@@ -273,6 +302,11 @@ export class ReportForm {
       }
     }, { signal });
     this.container.addEventListener('click', (event) => this.handleClick(event), { signal });
+    this.webhookForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.sendWebhook();
+    }, { signal });
+    this.webhookInput.addEventListener('input', () => this.setWebhookError(''), { signal });
   }
 
   handleFieldEvent(target) {
@@ -422,7 +456,7 @@ export class ReportForm {
     const errors = this.validate();
     if (errors.length) {
       this.focusErrorSummary();
-      this.onNotify('Нельзя выгрузить незаполненную форму. Исправьте ошибки по списку выше.', 'error');
+      this.onNotify('Нельзя продолжить с незаполненной формой. Исправьте ошибки по списку выше.', 'error');
       return null;
     }
     return createReportText(this.definition, this.data, { now: this.now() });
@@ -493,6 +527,56 @@ export class ReportForm {
     }
   }
 
+  setWebhookError(message = '') {
+    this.webhookError.textContent = message;
+    this.webhookError.hidden = !message;
+    if (message) this.webhookInput.setAttribute('aria-invalid', 'true');
+    else this.webhookInput.removeAttribute('aria-invalid');
+  }
+
+  async sendWebhook() {
+    if (this.webhookSubmit.disabled) return;
+    const text = this.getValidText();
+    if (!text) return;
+
+    let endpoint;
+    let chunks;
+    try {
+      endpoint = parseDiscordWebhookUrl(this.webhookInput.value);
+      chunks = splitWebhookMessage(text);
+    } catch (error) {
+      this.setWebhookError(error.message);
+      this.onNotify(error.message, 'error');
+      this.webhookInput.focus();
+      return;
+    }
+
+    const countLabel = `${chunks.length} ${pluralize(chunks.length, ['сообщение', 'сообщения', 'сообщений'])}`;
+    const confirmed = await this.onConfirm({
+      title: 'Отправить рапорт в Discord?',
+      message: `Будет отправлено ${countLabel} на канал, связанный с webhook ${endpoint.hostname}. Текст покинет это устройство. Проверьте содержимое и продолжите только если адрес принадлежит вам.`,
+      confirmLabel: 'Отправить'
+    });
+    if (!confirmed) return;
+
+    this.webhookSubmit.disabled = true;
+    this.webhookSubmit.textContent = 'Отправка…';
+    this.setWebhookError('');
+    this.onNotify(`Отправка: ${countLabel}. Дождитесь подтверждения Discord.`, 'info');
+    try {
+      const result = await sendDiscordWebhook({ url: endpoint.href, text });
+      this.webhookInput.value = '';
+      const sentLabel = `${result.messages} ${pluralize(result.messages, ['сообщение', 'сообщения', 'сообщений'])}`;
+      this.onNotify(`Рапорт отправлен в Discord: ${sentLabel}. Проверьте канал.`, 'success');
+    } catch (error) {
+      this.setWebhookError(error.message);
+      this.onNotify(error.message, 'error');
+    } finally {
+      this.webhookSubmit.disabled = false;
+      this.webhookSubmit.textContent = 'Отправить в Discord';
+    }
+  }
+
   getData() {
     return sanitizeReportData(this.definition, this.data);
   }
@@ -500,6 +584,7 @@ export class ReportForm {
   destroy() {
     this.abortController.abort();
     if (this.updateFrame) cancelAnimationFrame(this.updateFrame);
+    if (this.webhookInput) this.webhookInput.value = '';
     this.container.replaceChildren();
   }
 }
