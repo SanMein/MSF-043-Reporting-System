@@ -1,7 +1,7 @@
 import {
   ACCESS_LEVELS,
   PROJECT_NAME,
-  PROJECT_VERSION_LABEL,
+  PROJECT_VERSION,
   STORAGE_PREFIX,
   getAccessLevel
 } from '../data/project.js';
@@ -69,7 +69,8 @@ class App {
     this.updateAccessControl();
     this.updateDraftCount();
     this.updateConnectionStatus();
-    document.getElementById('footer-version').textContent = `Версия ${PROJECT_VERSION_LABEL}`;
+    const footerVersion = document.getElementById('footer-version');
+    if (footerVersion) footerVersion.textContent = `Версия v${PROJECT_VERSION}`;
 
     if (!this.hasPersistentStorage) {
       this.notify('Браузер блокирует локальное хранилище. Разрешите хранение данных сайта, чтобы сохранять черновики между перезагрузками.', 'warning');

@@ -557,12 +557,6 @@
   font-size: 13px;
 }
 
-.webhook-form-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-}
-
 .empty-state {
   display: grid;
   justify-items: center;
@@ -1006,13 +1000,11 @@
 }
 
 @media (max-width: 640px) {
-  .access-code-row,
-  .webhook-form-row {
+  .access-code-row {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .access-code-row .secondary-button,
-  .webhook-form-row .primary-button {
+  .access-code-row .secondary-button {
     justify-self: start;
   }
 }

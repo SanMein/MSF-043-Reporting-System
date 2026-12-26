@@ -9,10 +9,12 @@ import {
   PROJECT_VERSION_LABEL,
   getAccessLevel
 } from '../assets/data/project.js';
+import { DISCORD_WEBHOOK_URL } from '../assets/data/delivery.js';
 import { REPORT_DEFINITIONS, createEmptyReportData, getAllFields } from '../assets/data/reports.js';
 import { ROUTES } from '../assets/data/routes.js';
 import { DEFAULT_THEME, THEME_PROFILES } from '../assets/data/themes.js';
 import { createReportText, sanitizeReportData, validateReport } from '../assets/js/report-engine.js';
+import { parseDiscordWebhookUrl } from '../assets/js/webhook.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const failures = [];
@@ -92,7 +94,9 @@ for (const file of runtimeFiles) {
   if (!['.js', '.mjs', '.html', '.css', '.svg'].includes(extname(file))) continue;
   const content = readFileSync(file, 'utf8');
   const rel = relative(ROOT, file);
-  check(!/discord\.com\/api\/webhooks|fonts\.googleapis|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/i.test(content), `${rel}: обнаружен секрет или запрещённый внешний ресурс`);
+  const isDeliveryConfig = rel === `assets${sep}data${sep}delivery.js`;
+  check(isDeliveryConfig || !/discord\.com\/api\/webhooks/i.test(content), `${rel}: неожиданный встроенный webhook`);
+  check(!/fonts\.googleapis|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/i.test(content), `${rel}: обнаружен секрет или запрещённый внешний ресурс`);
   check(!/вымышлен|игровой|игровая|игровые|игровых|игровом|игрового|не реальная|github\.com/i.test(content), `${rel}: остался запрещённый внешний текст`);
   if (rel.startsWith(`assets${sep}js`)) {
     check(!/\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\b|new\s+Function\s*\(/.test(content), `${rel}: обнаружен небезопасный способ рендеринга или выполнения кода`);
@@ -114,6 +118,13 @@ check(serviceWorker.includes(`const CACHE_VERSION = 'v${PROJECT_VERSION}'`), 'se
 check(indexHtml.includes(`Версия ${PROJECT_VERSION_LABEL}`), 'index.html: версия v0.0.7 не указана');
 check(read('404.html').includes(`Версия ${PROJECT_VERSION_LABEL}`), '404.html: версия v0.0.7 не указана');
 check(read('CHANGELOG.md').includes(`## [${PROJECT_VERSION_LABEL}]`), 'CHANGELOG.md: отсутствует запись текущей версии');
+let deliveryValid = true;
+try {
+  parseDiscordWebhookUrl(DISCORD_WEBHOOK_URL);
+} catch {
+  deliveryValid = false;
+}
+check(deliveryValid, 'delivery.js: встроенный webhook отсутствует или имеет недопустимый формат');
 check(INTERNAL_NOTICE.includes('Только для оперативников'), 'project.js: не указано внутреннее назначение');
 check(indexHtml.includes('Только для оперативников ЧВК'), 'index.html: не указана аудитория ЧВК');
 check(baseManifest.description.includes('Внутренний') && baseManifest.description.includes('оперативников'), 'manifest.webmanifest: не указано внутреннее назначение');
@@ -184,8 +195,13 @@ check(profileCount === 10, 'themes.js: ожидается десять проф�
 const precacheBlock = serviceWorker.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] ?? '';
 const precache = [...precacheBlock.matchAll(/'(\.\/[^']+)'/g)].map((match) => match[1]);
 check(precache.length > 20, 'service-worker.js: список предкэширования пуст или неполон');
+const versionedApp = indexHtml.match(/\.\/assets\/js\/app\.js\?v=[^\"]+/)?.[0];
+check(Boolean(versionedApp), 'index.html: entry-point должен иметь версионированный URL');
+check(Boolean(versionedApp && precache.includes(versionedApp)), 'service-worker.js: версионированный entry-point отсутствует в офлайн-кэше');
+const cacheRevision = versionedApp?.split('-').at(-1);
+check(Boolean(cacheRevision && serviceWorker.includes(`const CACHE_REVISION = '${cacheRevision}'`)), 'service-worker.js: revision кэша не совпадает с entry-point');
 for (const url of precache) {
-  const clean = url.slice(2).split('#')[0];
+  const clean = url.slice(2).split('#')[0].split('?')[0];
   const target = resolve(ROOT, clean || 'index.html');
   check(existsSync(target), `service-worker.js: файл предкэширования отсутствует: ${url}`);
 }

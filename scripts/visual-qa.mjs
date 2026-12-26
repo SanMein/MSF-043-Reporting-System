@@ -315,24 +315,28 @@ async function exerciseAccessCode(client) {
 }
 
 async function exerciseWebhook(client) {
-  const url = 'https://discord.com/api/webhooks/12345678901234567/abcdefghijklmnopqrstuvwxyz123456';
   let paused = 0;
   let posts = 0;
+  let preflights = 0;
+  let contentType = '';
   let fulfillmentError = null;
   const unsubscribe = client.on('Fetch.requestPaused', (event) => {
     paused += 1;
-    if (event.request.method === 'POST') posts += 1;
     const preflight = event.request.method === 'OPTIONS';
+    if (preflight) preflights += 1;
+    if (event.request.method === 'POST') {
+      posts += 1;
+      const headerName = Object.keys(event.request.headers).find((name) => name.toLowerCase() === 'content-type');
+      contentType = headerName ? event.request.headers[headerName] : '';
+    }
     client.send('Fetch.fulfillRequest', {
       requestId: event.requestId,
-      responseCode: preflight ? 204 : 200,
+      responseCode: 204,
       responseHeaders: [
         { name: 'Access-Control-Allow-Origin', value: '*' },
         { name: 'Access-Control-Allow-Methods', value: 'POST, OPTIONS' },
-        { name: 'Access-Control-Allow-Headers', value: 'Content-Type' },
-        { name: 'Content-Type', value: 'application/json' }
-      ],
-      body: preflight ? undefined : Buffer.from('{}').toString('base64')
+        { name: 'Access-Control-Allow-Headers', value: 'Content-Type' }
+      ]
     }).catch((error) => { fulfillmentError = error; });
   });
 
@@ -340,7 +344,6 @@ async function exerciseWebhook(client) {
     patterns: [{ urlPattern: 'https://discord.com/*', requestStage: 'Request' }]
   });
   try {
-    await setInputValue(client, '#webhook-url', url);
     await dismissToasts(client);
     await evaluate(client, 'document.querySelector(\'#webhook-form\').scrollIntoView({ block: \'center\', behavior: \'instant\' }); true');
     await delay(150);
@@ -354,10 +357,14 @@ async function exerciseWebhook(client) {
     await clickSelector(client, '#webhook-submit');
     await waitForFunction(client, 'document.querySelector(\'#confirm-dialog\').open');
     await clickSelector(client, '#confirm-accept');
-    await waitForFunction(client, 'document.querySelector(\'#toast-region\').textContent.includes(\'Рапорт отправлен в Discord\')');
-    await waitForFunction(client, 'document.querySelector(\'#webhook-url\').value === \'\'');
+    await waitForFunction(client, 'document.querySelector(\'#toast-region\').textContent.includes(\'Запрос отправлен:\')');
+    await waitForFunction(client, 'document.querySelector(\'#webhook-submit\').disabled === false');
     if (fulfillmentError) throw fulfillmentError;
     if (posts !== 1) throw new Error(`Ожидался один POST webhook, получено: ${posts}`);
+    if (preflights !== 0) throw new Error(`Multipart POST вызвал preflight: ${preflights}`);
+    if (!/^multipart\/form-data; boundary=/i.test(contentType)) {
+      throw new Error(`Ожидался multipart/form-data с boundary, получено: ${contentType || 'без Content-Type'}`);
+    }
   } finally {
     unsubscribe();
     await client.send('Fetch.disable');

@@ -1,3 +1,4 @@
+import { DISCORD_WEBHOOK_URL } from '../data/delivery.js';
 import { createEmptyReportData, getAllFields, resolveFieldOptions } from '../data/reports.js';
 import {
   createReportText,
@@ -118,29 +119,18 @@ export class ReportForm {
     this.webhookForm = element('form', 'webhook-form');
     this.webhookForm.id = 'webhook-form';
     this.webhookForm.noValidate = true;
-    const webhookTitle = element('h3', '', 'Отправка через webhook');
-    const webhookLabel = element('label', 'field-label', 'HTTPS-адрес webhook Discord');
-    webhookLabel.htmlFor = 'webhook-url';
-    this.webhookInput = element('input', 'form-input');
-    this.webhookInput.id = 'webhook-url';
-    this.webhookInput.type = 'password';
-    this.webhookInput.maxLength = 512;
-    this.webhookInput.autocomplete = 'off';
-    this.webhookInput.spellcheck = false;
-    this.webhookInput.placeholder = 'Вставьте адрес из настроек канала';
-    this.webhookInput.setAttribute('aria-describedby', 'webhook-help webhook-error');
+    const webhookTitle = element('h3', '', 'Публикация в Discord');
     this.webhookSubmit = element('button', 'primary-button', 'Отправить в Discord');
     this.webhookSubmit.id = 'webhook-submit';
     this.webhookSubmit.type = 'submit';
-    const webhookRow = element('div', 'webhook-form-row');
-    webhookRow.append(this.webhookInput, this.webhookSubmit);
-    const webhookHelp = element('p', 'field-help', 'Адрес не сохраняется. Отправка выполняется только после отдельного подтверждения.');
+    this.webhookSubmit.setAttribute('aria-describedby', 'webhook-help webhook-error');
+    const webhookHelp = element('p', 'field-help', 'Используется webhook внутренней сборки. Текст покинет это устройство только после подтверждения.');
     webhookHelp.id = 'webhook-help';
     this.webhookError = element('p', 'field-error');
     this.webhookError.id = 'webhook-error';
     this.webhookError.setAttribute('role', 'alert');
     this.webhookError.hidden = true;
-    this.webhookForm.append(webhookTitle, webhookLabel, webhookRow, webhookHelp, this.webhookError);
+    this.webhookForm.append(webhookTitle, this.webhookSubmit, webhookHelp, this.webhookError);
 
     previewPanel.append(previewHeader, this.preview, previewNote, previewActions, this.webhookForm);
     layout.append(formPanel, previewPanel);
@@ -306,7 +296,6 @@ export class ReportForm {
       event.preventDefault();
       this.sendWebhook();
     }, { signal });
-    this.webhookInput.addEventListener('input', () => this.setWebhookError(''), { signal });
   }
 
   handleFieldEvent(target) {
@@ -530,8 +519,6 @@ export class ReportForm {
   setWebhookError(message = '') {
     this.webhookError.textContent = message;
     this.webhookError.hidden = !message;
-    if (message) this.webhookInput.setAttribute('aria-invalid', 'true');
-    else this.webhookInput.removeAttribute('aria-invalid');
   }
 
   async sendWebhook() {
@@ -542,19 +529,18 @@ export class ReportForm {
     let endpoint;
     let chunks;
     try {
-      endpoint = parseDiscordWebhookUrl(this.webhookInput.value);
+      endpoint = parseDiscordWebhookUrl(DISCORD_WEBHOOK_URL);
       chunks = splitWebhookMessage(text);
     } catch (error) {
       this.setWebhookError(error.message);
       this.onNotify(error.message, 'error');
-      this.webhookInput.focus();
       return;
     }
 
     const countLabel = `${chunks.length} ${pluralize(chunks.length, ['сообщение', 'сообщения', 'сообщений'])}`;
     const confirmed = await this.onConfirm({
       title: 'Отправить рапорт в Discord?',
-      message: `Будет отправлено ${countLabel} на канал, связанный с webhook ${endpoint.hostname}. Текст покинет это устройство. Проверьте содержимое и продолжите только если адрес принадлежит вам.`,
+      message: `Будет отправлено ${countLabel} через webhook внутренней сборки (${endpoint.hostname}). Текст покинет это устройство. Повторные запросы не выполняются автоматически: перед повтором проверьте канал.`,
       confirmLabel: 'Отправить'
     });
     if (!confirmed) return;
@@ -562,12 +548,15 @@ export class ReportForm {
     this.webhookSubmit.disabled = true;
     this.webhookSubmit.textContent = 'Отправка…';
     this.setWebhookError('');
-    this.onNotify(`Отправка: ${countLabel}. Дождитесь подтверждения Discord.`, 'info');
+    this.onNotify(`Отправка: ${countLabel}. Не закрывайте страницу до завершения запроса.`, 'info');
     try {
       const result = await sendDiscordWebhook({ url: endpoint.href, text });
-      this.webhookInput.value = '';
       const sentLabel = `${result.messages} ${pluralize(result.messages, ['сообщение', 'сообщения', 'сообщений'])}`;
-      this.onNotify(`Рапорт отправлен в Discord: ${sentLabel}. Проверьте канал.`, 'success');
+      if (result.confirmed) {
+        this.onNotify(`Рапорт отправлен в Discord: ${sentLabel}. Проверьте канал.`, 'success');
+      } else {
+        this.onNotify(`Запрос отправлен: ${sentLabel}. Статическая страница не может прочитать ответ Discord; проверьте канал перед повторной отправкой.`, 'warning');
+      }
     } catch (error) {
       this.setWebhookError(error.message);
       this.onNotify(error.message, 'error');
@@ -584,7 +573,6 @@ export class ReportForm {
   destroy() {
     this.abortController.abort();
     if (this.updateFrame) cancelAnimationFrame(this.updateFrame);
-    if (this.webhookInput) this.webhookInput.value = '';
     this.container.replaceChildren();
   }
 }

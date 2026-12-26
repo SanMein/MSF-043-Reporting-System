@@ -1,12 +1,11 @@
 const ALLOWED_HOSTS = new Set(['discord.com', 'canary.discord.com', 'ptb.discord.com', 'discordapp.com']);
-const DEFAULT_WAIT = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function parseDiscordWebhookUrl(input) {
   let url;
   try {
     url = new URL(String(input ?? '').trim());
   } catch {
-    throw new Error('Адрес webhook имеет неверный формат. Вставьте полный HTTPS-адрес webhook Discord.');
+    throw new Error('Адрес webhook имеет неверный формат. Укажите полный HTTPS-адрес webhook Discord.');
   }
 
   if (url.protocol !== 'https:' || !ALLOWED_HOSTS.has(url.hostname) || url.username || url.password) {
@@ -40,17 +39,20 @@ export function splitWebhookMessage(input, { limit = 1800, maxChunks = 6 } = {})
   return chunks;
 }
 
-function retryDelay(response, attempt) {
-  const header = Number(response.headers?.get?.('Retry-After'));
-  if (Number.isFinite(header) && header >= 0) return Math.min(header * 1000, 5000);
-  return Math.min(500 * (attempt + 1), 5000);
+export function createWebhookForm(chunk, FormDataImpl = globalThis.FormData) {
+  if (typeof FormDataImpl !== 'function') {
+    throw new Error('Браузер не поддерживает отправку форм. Обновите браузер или скопируйте текст вручную.');
+  }
+  const body = new FormDataImpl();
+  body.append('payload_json', JSON.stringify({ content: chunk, allowed_mentions: { parse: [] } }));
+  return body;
 }
 
 export async function sendDiscordWebhook({
   url,
   text,
   fetchImpl = globalThis.fetch,
-  wait = DEFAULT_WAIT
+  FormDataImpl = globalThis.FormData
 }) {
   const endpoint = parseDiscordWebhookUrl(url);
   const chunks = splitWebhookMessage(text);
@@ -59,34 +61,18 @@ export async function sendDiscordWebhook({
   }
 
   for (const chunk of chunks) {
-    let delivered = false;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      let response;
-      try {
-        response = await fetchImpl(endpoint.href, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ content: chunk, allowed_mentions: { parse: [] } })
-        });
-      } catch {
-        throw new Error('Discord недоступен или браузер блокирует запрос. Проверьте сеть и CORS либо скопируйте текст вручную.');
-      }
-
-      if (response.status === 429 && attempt < 2) {
-        await wait(retryDelay(response, attempt));
-        continue;
-      }
-      if (!response.ok) {
-        const action = response.status === 429
-          ? 'Повторите отправку позже.'
-          : 'Проверьте webhook и права канала либо скопируйте текст вручную.';
-        throw new Error(`Discord отклонил сообщение с кодом HTTP ${response.status}. ${action}`);
-      }
-      delivered = true;
-      break;
+    try {
+      await fetchImpl(endpoint.href, {
+        method: 'POST',
+        mode: 'no-cors',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        body: createWebhookForm(chunk, FormDataImpl)
+      });
+    } catch {
+      throw new Error('Не удалось выполнить сетевой запрос. Часть рапорта могла быть отправлена; проверьте канал перед повтором или скопируйте текст вручную.');
     }
-    if (!delivered) throw new Error('Discord не подтвердил доставку. Проверьте канал перед повторной отправкой.');
   }
 
-  return { messages: chunks.length };
+  return { messages: chunks.length, confirmed: false };
 }

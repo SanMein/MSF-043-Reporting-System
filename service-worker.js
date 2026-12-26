@@ -1,7 +1,7 @@
 /* Офлайн-кэш MSF-043. Версия должна совпадать с PROJECT_VERSION. */
 const CACHE_PREFIX = 'msf043-';
 const CACHE_VERSION = 'v0.0.7';
-const CACHE_REVISION = 'r2';
+const CACHE_REVISION = 'r3';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}-${CACHE_REVISION}`;
 
 const PRECACHE_URLS = [
@@ -22,11 +22,15 @@ const PRECACHE_URLS = [
   './theme-manifest.json',
   './assets/css/theme.css',
   './assets/css/style.css',
+  './assets/css/theme.css?v=v0.0.7-r3',
+  './assets/css/style.css?v=v0.0.7-r3',
   './assets/data/project.js',
+  './assets/data/delivery.js',
   './assets/data/routes.js',
   './assets/data/reports.js',
   './assets/data/themes.js',
   './assets/js/app.js',
+  './assets/js/app.js?v=v0.0.7-r3',
   './assets/js/access-control.js',
   './assets/js/webhook.js',
   './assets/js/theme.js',
@@ -99,13 +103,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const networkRequest = fetch(request)
-    .then((response) => cacheResponse(request, response))
-    .catch(() => null);
-  event.waitUntil(networkRequest);
   event.respondWith((async () => {
-    const cached = await caches.match(request);
-    if (cached) return cached;
-    return (await networkRequest) || Response.error();
+    try {
+      const response = await fetch(request);
+      if (response.ok) await cacheResponse(request, response);
+      return response;
+    } catch {
+      return (await caches.match(request)) || Response.error();
+    }
   })());
 });

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, webcrypto } from 'node:crypto';
+import { DISCORD_WEBHOOK_URL } from '../assets/data/delivery.js';
 import {
   ACCESS_CODE_DIGESTS,
   digestAccessCode,
@@ -50,44 +51,40 @@ test('длинный рапорт разбивается на сообщения
   assert.throws(() => splitWebhookMessage('x'.repeat(100), { limit: 10, maxChunks: 2 }), /слишком длинный/);
 });
 
-test('отправка webhook использует JSON и запрещает массовые упоминания', async () => {
+test('встроенный webhook имеет допустимый формат без вывода секрета', () => {
+  assert.equal(parseDiscordWebhookUrl(DISCORD_WEBHOOK_URL).hostname, 'discord.com');
+});
+
+test('отправка webhook использует multipart без preflight и запрещает массовые упоминания', async () => {
   const calls = [];
   const fetchImpl = async (url, options) => {
     calls.push({ url, options });
-    return { ok: true, status: 200, headers: new Headers() };
+    return { type: 'opaque', ok: false, status: 0 };
   };
   const result = await sendDiscordWebhook({ url: VALID_WEBHOOK, text: 'Рапорт', fetchImpl });
-  assert.deepEqual(result, { messages: 1 });
+  assert.deepEqual(result, { messages: 1, confirmed: false });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, VALID_WEBHOOK);
   assert.equal(calls[0].options.method, 'POST');
-  const payload = JSON.parse(calls[0].options.body);
+  assert.equal(calls[0].options.mode, 'no-cors');
+  assert.equal(calls[0].options.credentials, 'omit');
+  assert.equal(calls[0].options.headers, undefined);
+  assert.ok(calls[0].options.body instanceof FormData);
+  const payload = JSON.parse(calls[0].options.body.get('payload_json'));
   assert.equal(payload.content, 'Рапорт');
   assert.deepEqual(payload.allowed_mentions, { parse: [] });
 });
 
-test('ограничение частоты повторяется, а ошибка HTTP содержит действие', async () => {
+test('сетевая ошибка не приводит к автоматическому дублированию отправки', async () => {
   let calls = 0;
-  const delays = [];
   const fetchImpl = async () => {
     calls += 1;
-    return calls === 1
-      ? { ok: false, status: 429, headers: new Headers({ 'Retry-After': '1' }) }
-      : { ok: true, status: 200, headers: new Headers() };
+    throw new TypeError('Network error');
   };
-  const result = await sendDiscordWebhook({
-    url: VALID_WEBHOOK,
-    text: 'Рапорт',
-    fetchImpl,
-    wait: async (delay) => delays.push(delay)
-  });
-  assert.deepEqual(result, { messages: 1 });
-  assert.equal(calls, 2);
-  assert.deepEqual(delays, [1000]);
-
   await assert.rejects(sendDiscordWebhook({
     url: VALID_WEBHOOK,
     text: 'Рапорт',
-    fetchImpl: async () => ({ ok: false, status: 403, headers: new Headers() })
-  }), /HTTP 403.*Проверьте webhook/);
+    fetchImpl
+  }), /Часть рапорта могла быть отправлена.*проверьте канал перед повтором/);
+  assert.equal(calls, 1);
 });
