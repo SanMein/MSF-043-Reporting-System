@@ -1,111 +1,135 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme-family="wolframium" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MSF | Заполнитель рапортов</title>
-    <link rel="stylesheet" href="css/report-style.css">
-    <link rel="icon" type="image/png" href="assets/msf-logo.png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Локальная система оформления пяти рапортов вымышленной игровой ЧВК «MSF-043». Черновики, проверка полей, Markdown и офлайн-режим.">
+  <meta name="theme-color" content="#121417">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <title>Создание рапорта — MSF-043 · Система рапортов</title>
+  <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./assets/css/theme.css">
+  <link rel="stylesheet" href="./assets/css/style.css">
+  <script type="module" src="./assets/js/app.js"></script>
 </head>
 <body>
-    <div class="background-overlay"></div>
+  <a class="skip-link" href="#main-content">Перейти к основному содержимому</a>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar" aria-label="Боковая панель">
+      <div class="sidebar-header">
+        <a class="brand-mark" href="#/reports" aria-label="MSF-043, перейти к рапортам">
+          <img src="./assets/icons/icon.svg" alt="" width="44" height="44">
+          <span class="brand-copy">
+            <strong>MSF-043</strong>
+            <span>Система рапортов</span>
+          </span>
+        </a>
+        <button class="secondary-button sidebar-close" id="sidebar-close" type="button">Закрыть</button>
+      </div>
 
-    <header class="header">
-        <div class="header-content">
-            <img src="assets/msf-logo.png" alt="MSF" class="logo">
-            <div class="title">
-                <h1>ЗАПОЛНИТЕЛЬ РАПОРТОВ MSF</h1>
-                <span class="subtitle">СИСТЕМА ОФОРМЛЕНИЯ ДОКУМЕНТАЦИИ</span>
-            </div>
-            <div class="access-display">
-                <span>УРОВЕНЬ ДОСТУПА: </span>
-                <span id="access-level" class="access-level delta">Δ-DELTA</span>
-            </div>
+      <nav class="sidebar-nav" aria-label="Основная навигация">
+        <section class="nav-group" aria-labelledby="nav-working-title">
+          <h2 id="nav-working-title">Рабочая область</h2>
+          <div id="nav-working"></div>
+        </section>
+        <section class="nav-group" aria-labelledby="nav-project-title">
+          <h2 id="nav-project-title">Проект</h2>
+          <div id="nav-project"></div>
+        </section>
+      </nav>
+
+      <div class="sidebar-status">
+        <section class="status-card" aria-labelledby="access-title">
+          <h2 id="access-title">Уровень оформления</h2>
+          <label class="field-label" for="access-level">Текущий уровень</label>
+          <select class="form-select" id="access-level">
+            <option value="delta">Дельта</option>
+            <option value="gamma">Гамма</option>
+            <option value="beta">Бета</option>
+            <option value="alpha">Альфа</option>
+          </select>
+          <p class="status-description" id="access-description"></p>
+          <p class="status-note">Игровая настройка, не аутентификация.</p>
+        </section>
+        <section class="status-card system-status" aria-labelledby="system-title">
+          <h2 id="system-title">Состояние приложения</h2>
+          <div class="status-row">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-status">Локальный режим</span>
+          </div>
+          <div class="status-row">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="offline-status">Регистрация офлайн-кэша</span>
+          </div>
+          <p class="status-note">Введённые данные не отправляются на сервер.</p>
+        </section>
+      </div>
+    </aside>
+
+    <button class="sidebar-scrim" id="sidebar-scrim" type="button" tabindex="-1" aria-label="Закрыть навигацию"></button>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button class="secondary-button mobile-menu-button" id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Меню</button>
+        <nav class="breadcrumbs" aria-label="Хлебные крошки">
+          <ol id="breadcrumbs-list"></ol>
+        </nav>
+
+        <div class="global-search" id="global-search" role="search">
+          <label class="visually-hidden" for="global-search-input">Поиск по разделам, формам и черновикам</label>
+          <input id="global-search-input" type="search" placeholder="Поиск по проекту" autocomplete="off" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
+          <kbd aria-label="Горячая клавиша Control K">Ctrl K</kbd>
+          <ul class="suggestions" id="search-suggestions" role="listbox" aria-label="Результаты поиска" hidden></ul>
         </div>
-    </header>
 
-    <main class="main-container">
-        <div class="panel">
-            <h2>ФОРМА ЗАПОЛНЕНИЯ РАПОРТА</h2>
-            <p class="panel-description">Выберите тип документа для заполнения</p>
-
-            <div class="report-type-selector">
-                <label class="report-type-card">
-                    <input type="radio" name="reportType" value="promotion">
-                    <div class="report-type-content">
-                        <span class="report-type-title">Рапорт о предоставлении к повышению</span>
-                        <span class="report-type-access">Требуемый доступ: Gamma и выше</span>
-                    </div>
-                </label>
-                <label class="report-type-card">
-                    <input type="radio" name="reportType" value="discipline">
-                    <div class="report-type-content">
-                        <span class="report-type-title">Рапорт о предоставлении к дисциплинарному взысканию или понижению</span>
-                        <span class="report-type-access">Требуемый доступ: Gamma и выше</span>
-                    </div>
-                </label>
-                <label class="report-type-card">
-                    <input type="radio" name="reportType" value="absence">
-                    <div class="report-type-content">
-                        <span class="report-type-title">Рапорт об отсутствии</span>
-                        <span class="report-type-access">Требуемый доступ: Delta и выше</span>
-                    </div>
-                </label>
-                <label class="report-type-card">
-                    <input type="radio" name="reportType" value="leave">
-                    <div class="report-type-content">
-                        <span class="report-type-title">Рапорт об отпуске</span>
-                        <span class="report-type-access">Требуемый доступ: Delta и выше</span>
-                    </div>
-                </label>
-                <label class="report-type-card">
-                    <input type="radio" name="reportType" value="operation">
-                    <div class="report-type-content">
-                        <span class="report-type-title">Рапорт о результате операции</span>
-                        <span class="report-type-access">Требуемый доступ: Gamma и выше</span>
-                    </div>
-                </label>
-            </div>
-
-            <div id="report-form-container" class="report-form-container hidden">
-                <div class="two-columns">
-                    <div id="form-column" class="form-column">
-                        <div class="loading-placeholder">Загрузка формы...</div>
-                    </div>
-                    <div class="preview-column">
-                        <div class="preview-header">
-                            <span>ПРЕДВАРИТЕЛЬНЫЙ ПРОСМОТР</span>
-                            <div class="preview-buttons">
-                                <button id="copy-preview-btn" class="copy-preview-btn">КОПИРОВАТЬ</button>
-                                <button id="send-webhook-btn" class="send-webhook-btn">ОТПРАВИТЬ В DISCORD</button>
-                            </div>
-                        </div>
-                        <div id="report-preview" class="report-preview">
-                            <p class="preview-placeholder">Выберите тип рапорта и заполните форму</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
+        <div class="theme-controls" role="group" aria-label="Оформление интерфейса">
+          <label class="visually-hidden" for="theme-family">Цветовое семейство</label>
+          <select id="theme-family" class="form-select" aria-label="Цветовое семейство">
+            <option value="wolframium">Вольфрам</option>
+            <option value="uranium">Уран</option>
+            <option value="aurum">Аурум</option>
+            <option value="argentum">Аргентум</option>
+            <option value="cuprum">Купрум</option>
+          </select>
+          <button class="secondary-button" id="theme-toggle" type="button" aria-pressed="true">Тёмная тема</button>
         </div>
-    </main>
+      </header>
 
-    <footer class="footer">
-        <div class="footer-content">
-            <div class="access-input">
-                <span>> КОД ДОСТУПА: </span>
-                <input type="text" id="access-code-input" placeholder="Введите код доступа" maxlength="60">
-            </div>
+      <main class="content-wrap" id="main-content" tabindex="-1">
+        <div class="view-root" id="view-root"></div>
+        <noscript>
+          <section class="panel content-panel">
+            <h1>Необходимо включить JavaScript</h1>
+            <p>Формы и локальное хранение работают в браузере. Включите JavaScript и обновите страницу.</p>
+          </section>
+        </noscript>
+      </main>
+
+      <footer class="site-footer">
+        <div class="footer-meta">
+          <span id="footer-version">Версия 0.0.6</span>
+          <span>Данные хранятся локально</span>
+          <a id="repository-link" href="https://github.com/SanMein/MSF-043-Reporting-System" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
-    </footer>
+        <p class="footer-game">ЧВК «MSF-043» — игровая вымышленная организация, не реальная ЧВК.</p>
+        <nav class="footer-nav" id="nav-legal" aria-label="Служебные страницы"></nav>
+      </footer>
+    </div>
+  </div>
 
-    <div id="notification" class="notification hidden"></div>
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="dialog-content">
+      <h2 id="confirm-title">Подтвердите действие</h2>
+      <p id="confirm-message"></p>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="confirm-cancel" type="button">Отмена</button>
+        <button class="danger-button" id="confirm-accept" type="button">Подтвердить</button>
+      </div>
+    </div>
+  </dialog>
 
-    <script src="js/modules/loader.js"></script>
-    <script src="js/modules/prom.js"></script>
-    <script src="js/modules/disc.js"></script>
-    <script src="js/modules/abs.js"></script>
-    <script src="js/modules/leave.js"></script>
-    <script src="js/modules/operation.js"></script>
-    <script src="js/main.js"></script>
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-relevant="additions" aria-label="Уведомления"></div>
 </body>
 </html>

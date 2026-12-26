@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Сообщить об уязвимости приватно
+    url: https://github.com/SanMein/MSF-043-Reporting-System/security/advisories/new
+    about: Используйте Security Advisories вместо открытого Issue.
+  - name: Прочитать руководство по QA
+    url: https://github.com/SanMein/MSF-043-Reporting-System/blob/main/docs/qa.md
+    about: Команды проверки и ручной протокол приёмки.
