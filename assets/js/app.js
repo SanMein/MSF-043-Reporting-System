@@ -1,7 +1,7 @@
 import {
   ACCESS_LEVELS,
   PROJECT_NAME,
-  PROJECT_VERSION,
+  PROJECT_VERSION_LABEL,
   STORAGE_PREFIX,
   getAccessLevel
 } from '../data/project.js';
@@ -17,7 +17,6 @@ import { renderNotFound, renderStaticPage } from './views/static-pages.js';
 
 const ACCESS_KEY = `${STORAGE_PREFIX}.access-level.v1`;
 const LAST_ROUTE_KEY = `${STORAGE_PREFIX}.last-route.v1`;
-const REPOSITORY_URL = 'https://github.com/SanMein/MSF-043-Reporting-System';
 
 function readStorage(key) {
   try {
@@ -70,8 +69,7 @@ class App {
     this.updateAccessControl();
     this.updateDraftCount();
     this.updateConnectionStatus();
-    document.getElementById('footer-version').textContent = `Версия ${PROJECT_VERSION}`;
-    document.getElementById('repository-link').href = REPOSITORY_URL;
+    document.getElementById('footer-version').textContent = `Версия ${PROJECT_VERSION_LABEL}`;
 
     if (!this.hasPersistentStorage) {
       this.notify('Браузер блокирует локальное хранилище. Разрешите хранение данных сайта, чтобы сохранять черновики между перезагрузками.', 'warning');
@@ -92,13 +90,11 @@ class App {
   renderNavigation() {
     const groups = {
       'Рабочая область': document.getElementById('nav-working'),
-      'Проект': document.getElementById('nav-project'),
-      'Служебные страницы': document.getElementById('nav-legal')
     };
     for (const route of ROUTES) {
       const container = groups[route.group];
       if (!container) continue;
-      const link = element('a', route.navigation ? 'nav-item' : 'footer-link');
+      const link = element('a', 'nav-item');
       link.href = routePath(route.id);
       link.dataset.route = route.id;
       link.append(element('span', 'nav-label', route.shortTitle));
@@ -296,7 +292,7 @@ class App {
 
   changeAccessLevel(levelId, { notify = true } = {}) {
     if (!ACCESS_LEVELS.some((level) => level.id === levelId)) {
-      if (notify) this.notify('Выбран неизвестный уровень. Введите действительный игровой код доступа.', 'error');
+      if (notify) this.notify('Выбран неизвестный уровень. Введите действительный код доступа.', 'error');
       this.updateAccessControl();
       return;
     }
@@ -304,7 +300,7 @@ class App {
     writeStorage(ACCESS_KEY, levelId);
     this.updateAccessControl();
     const level = getAccessLevel(levelId);
-    if (notify) this.notify(`Уровень оформления изменён на «${level.name}». Это игровая настройка, не подтверждение полномочий.`, 'info');
+    if (notify) this.notify(`Уровень доступа изменён на «${level.name}».`, 'info');
     if (this.currentRouteId === 'reports') this.renderRoute({ focus: false });
   }
 
@@ -329,7 +325,7 @@ class App {
       input.value = '';
       this.setAccessCodeError('');
       const level = getAccessLevel(levelId);
-      this.notify(`Игровой уровень «${level.name}» применён. Это не подтверждение реальных полномочий.`, 'success');
+      this.notify(`Уровень доступа «${level.name}» применён.`, 'success');
     } catch (error) {
       this.setAccessCodeError(error.message);
       this.notify(error.message, 'error');
@@ -346,13 +342,13 @@ class App {
     input.value = '';
     this.setAccessCodeError('');
     this.changeAccessLevel('delta', { notify: false });
-    this.notify('Уровень оформления сброшен до «Дельта». Введите другой игровой код для изменения уровня.', 'info');
+    this.notify('Уровень доступа сброшен до «Дельта». Введите другой код для изменения уровня.', 'info');
     input.focus();
   }
 
   requireAccess(levelId) {
     const level = getAccessLevel(levelId);
-    this.notify(`Для этой формы требуется уровень «${level.name}». Введите игровой код доступа в боковой панели.`, 'warning');
+    this.notify(`Для этой формы требуется уровень «${level.name}». Введите код доступа в боковой панели.`, 'warning');
     this.openSidebar();
     document.getElementById('access-code-input').focus();
   }
@@ -598,7 +594,7 @@ try {
   if (root) {
     root.replaceChildren();
     const title = element('h1', '', 'Не удалось запустить приложение');
-    const message = element('p', '', 'Проверьте, что страница открыта через локальный веб-сервер, и обновите страницу. Если ошибка повторяется, сообщите о ней в Issues репозитория.');
+    const message = element('p', '', 'Проверьте, что страница открыта через локальный веб-сервер, и обновите страницу. Если ошибка повторяется, обратитесь к администратору ЧВК.');
     root.append(title, message);
   }
 }

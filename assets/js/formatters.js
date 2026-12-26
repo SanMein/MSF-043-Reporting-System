@@ -1,4 +1,3 @@
-import { REPORT_DISCLAIMER } from '../data/project.js';
 import { getAllFields } from '../data/reports.js';
 import { calculateDuration, formatDate, getMoscowTimestamp } from './utils.js';
 
@@ -62,9 +61,6 @@ function signature(data, includePosition = true) {
   return heading('Подпись заявителя') + parts.join(' | ') + '\n';
 }
 
-function documentFooter() {
-  return `\n---\n\n_*${REPORT_DISCLAIMER}_*\n`;
-}
 
 function formatPromotion(definition, data, now) {
   let output = documentHeader(definition, now);
@@ -85,10 +81,10 @@ function formatPromotion(definition, data, now) {
   }
 
   output += heading('Оценка действий');
-  output += `В ходе игрового мероприятия оперативник ${value(data, 'subjectCallsign')} проявил следующие качества:\n\n`;
+  output += `В ходе мероприятия оперативник ${value(data, 'subjectCallsign')} проявил следующие качества:\n\n`;
   output += block('Тактическая грамотность', data.tactical, MISSING);
   output += block('Взаимодействие с группой', data.teamwork, MISSING);
-  output += block('Владение оружием и снаряжением в игровом сценарии', data.equipment, MISSING);
+  output += block('Владение оружием и снаряжением в операции', data.equipment, MISSING);
   output += block('Инициатива и лидерские качества', data.leadership, MISSING);
   output += block('Дополнительные наблюдения', data.extra);
 
@@ -104,7 +100,7 @@ function formatPromotion(definition, data, now) {
   }
   output += block('Обоснование рекомендации', data.justification, MISSING);
   output += signature(data);
-  return output + documentFooter();
+  return output;
 }
 
 function formatDiscipline(definition, data, now) {
@@ -143,7 +139,7 @@ function formatDiscipline(definition, data, now) {
   output += block('Выбранные материалы', labels.join('\n'));
   output += block('Другие приложения и ссылки', data.attachmentOther);
   output += signature(data);
-  return output + documentFooter();
+  return output;
 }
 
 function formatTimeOff(definition, data, now, isLeave) {
@@ -175,13 +171,13 @@ function formatTimeOff(definition, data, now, isLeave) {
   output += heading('Дополнительная информация');
   output += block('Примечания', data.notes);
   output += signature(data);
-  return output + documentFooter();
+  return output;
 }
 
 function formatOperation(definition, data, now) {
   let output = documentHeader(definition, now);
   output += personSection('Данные заявителя', data, 'applicant', { grade: false, corps: false });
-  output += heading('Данные игровой операции');
+  output += heading('Данные операции');
   output += line('Наименование операции', `«${value(data, 'operationName')}»`);
   output += line('Код операции', value(data, 'operationCode'));
   output += line('Дата и время', `${formatDate(data.operationDate)} | ${value(data, 'operationTime', 'ЧЧ:ММ')} (МСК)`);
@@ -196,8 +192,8 @@ function formatOperation(definition, data, now) {
   output += block('Задачи операции', data.tasks, MISSING);
   output += block('Достигнутые результаты', data.results, MISSING);
 
-  output += heading('Потери и трофеи в игровом сценарии');
-  output += block('Потери со стороны игровой группы', data.losses);
+  output += heading('Потери и трофеи в операции');
+  output += block('Потери со стороны группы', data.losses);
   output += line('Потери противоположной стороны по оценке', value(data, 'enemyLosses', NOT_SPECIFIED));
   output += block('Захваченные трофеи', data.trophies);
 
@@ -212,7 +208,7 @@ function formatOperation(definition, data, now) {
   output += block('Выбранные материалы', labels.join('\n'));
   output += block('Ссылки на материалы', data.attachmentLinks);
   output += signature(data);
-  return output + documentFooter();
+  return output;
 }
 
 export function formatReport(definition, data, { now = new Date() } = {}) {

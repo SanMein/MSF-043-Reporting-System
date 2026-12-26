@@ -96,7 +96,7 @@ function personFields(prefix, settings = {}) {
       pattern: MSF_CODE_PATTERN,
       maxLength: 14,
       placeholder: 'MSF-D-123456-7',
-      help: 'Игровой идентификатор в формате MSF-D-123456-7.',
+      help: 'Идентификатор в формате MSF-D-123456-7.',
       autocapitalize: 'characters'
     })
   ];
@@ -161,7 +161,7 @@ const promotion = {
   code: '05-REP-PROM',
   title: 'Рапорт о предоставлении к повышению',
   shortTitle: 'Повышение',
-  description: 'Подготовить ходатайство о повышении грейда или уровня корпуса по результатам игрового мероприятия.',
+  description: 'Подготовить ходатайство о повышении грейда или уровня корпуса по результатам мероприятия.',
   minAccess: 'gamma',
   formatter: 'promotion',
   sections: [
@@ -229,12 +229,12 @@ const promotion = {
   example: {
     applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantGrade: 'К4', applicantCorps: 'КУО', applicantPosition: 'Инструктор',
     subjectCallsign: 'WOLF', subjectCode: 'MSF-D-234567-8', subjectGrade: 'К2', subjectCorps: 'КРО',
-    eventDate: '2026-12-20', basis: 'operation', operationName: 'Стальной кулак', operationDescription: 'Учебная операция игрового сообщества на карте Reserve.',
+    eventDate: '2026-12-20', basis: 'operation', operationName: 'Стальной кулак', operationDescription: 'Учебная операция ЧВК «MSF-043» на карте Reserve.',
     tactical: 'Своевременно менял позицию и передавал информацию группе.',
     teamwork: 'Согласовывал действия с командой и прикрывал союзников.',
-    equipment: 'Уверенно применял доступное снаряжение в игровом сценарии.',
+    equipment: 'Уверенно применял доступное снаряжение в операции.',
     leadership: 'Предложил план эвакуации и организовал его выполнение.',
-    extra: 'Нарушений игрового регламента не зафиксировано.',
+    extra: 'Нарушений регламента ЧВК не зафиксировано.',
     promotionType: 'combat', newGrade: 'К3', justification: 'Оперативник стабильно выполнил учебные задачи и показал готовность к следующему грейду.'
   }
 };
@@ -244,7 +244,7 @@ const discipline = {
   code: '05-REP-DISC',
   title: 'Рапорт о дисциплинарном взыскании или понижении',
   shortTitle: 'Дисциплинарное взыскание',
-  description: 'Оформить описание игрового нарушения и рекомендацию о дисциплинарной мере.',
+  description: 'Оформить описание нарушения и рекомендацию о дисциплинарной мере.',
   minAccess: 'gamma',
   formatter: 'discipline',
   sections: [
@@ -255,13 +255,13 @@ const discipline = {
       title: 'Обстоятельства нарушения',
       fields: [
         date('incidentDate', 'Дата инцидента', { required: true, validatePast: true }),
-        text('location', 'Место инцидента', { required: true, maxLength: 128, placeholder: 'Игровая карта или канал сообщества' }),
+        text('location', 'Место инцидента', { required: true, maxLength: 128, placeholder: 'Карта или канал ЧВК' }),
         select('violationType', 'Тип нарушения', [
           { value: 'reglament', label: 'Нарушение пункта регламента' },
           { value: 'regulation', label: 'Нарушение положения' },
           { value: 'order', label: 'Неисполнение приказа руководителя' },
-          { value: 'desertion', label: 'Самовольное оставление игровой операции' },
-          { value: 'reputation', label: 'Ущерб репутации игрового сообщества' },
+          { value: 'desertion', label: 'Самовольное оставление операции' },
+          { value: 'reputation', label: 'Ущерб репутации ЧВК «MSF-043»' },
           { value: 'other', label: 'Иное' }
         ], { required: true }),
         text('reglamentPoint', 'Пункт регламента', {
@@ -278,7 +278,7 @@ const discipline = {
       title: 'Описание инцидента',
       fields: [
         textarea('essence', 'Суть нарушения', { required: true, minLength: 20, maxLength: 512 }),
-        textarea('witnesses', 'Свидетели', { maxLength: 512, help: 'Укажите игровые позывные и идентификаторы, если они необходимы.' }),
+        textarea('witnesses', 'Свидетели', { maxLength: 512, help: 'Укажите позывные и идентификаторы, если они необходимы.' }),
         textarea('previousViolations', 'Предшествующие нарушения', { maxLength: 256 }),
         textarea('explanation', 'Объяснения оперативника', { maxLength: 256 })
       ]
@@ -288,15 +288,15 @@ const discipline = {
       title: 'Рекомендация',
       fields: [
         select('penaltyType', 'Вид взыскания', [
-          { value: 'suspension', label: 'Временное отстранение от игровых операций' },
+          { value: 'suspension', label: 'Временное отстранение от операций' },
           { value: 'downgrade-combat', label: 'Понижение основного боевого грейда' },
           { value: 'downgrade-specialized', label: 'Понижение уровня корпуса' },
           { value: 'revoke-specialized', label: 'Лишение уровня корпуса' },
           { value: 'ku-status', label: 'Перевод в статус Ку с повторной аттестацией' },
-          { value: 'expulsion', label: 'Исключение из игрового сообщества' }
+          { value: 'expulsion', label: 'Исключение из ЧВК «MSF-043»' }
         ], { required: true }),
         text('suspensionTerm', 'Срок отстранения', {
-          required: true, maxLength: 64, visibleWhen: { field: 'penaltyType', equals: 'suspension' }, placeholder: 'Например, 7 игровых дней'
+          required: true, maxLength: 64, visibleWhen: { field: 'penaltyType', equals: 'suspension' }, placeholder: 'Например, 7 дней'
         }),
         select('newGrade', 'Новый основной грейд', GRADES, {
           required: true, visibleWhen: { field: 'penaltyType', equals: 'downgrade-combat' }
@@ -321,11 +321,11 @@ const discipline = {
   example: {
     applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantGrade: 'К4', applicantCorps: 'КУО', applicantPosition: 'Модератор',
     subjectCallsign: 'WOLF', subjectCode: 'MSF-D-234567-8', subjectGrade: 'К3', subjectCorps: 'КРО',
-    incidentDate: '2026-12-21', location: 'Голосовой канал игрового сообщества', violationType: 'reglament', reglamentPoint: '3.2',
+    incidentDate: '2026-12-21', location: 'Голосовой канал ЧВК «MSF-043»', violationType: 'reglament', reglamentPoint: '3.2',
     violationDetails: 'Оперативник неоднократно игнорировал указания руководителя учебной группы.',
     essence: 'Во время учебного сценария были нарушены согласованные правила взаимодействия.',
     witnesses: 'RAVEN | MSF-D-345678-9 | К2', previousViolations: 'Не зафиксированы', explanation: 'Оперативник подтвердил получение указания.',
-    penaltyType: 'suspension', suspensionTerm: '3 игровых дня', justification: 'Мера соответствует характеру нарушения в рамках правил игрового сообщества.',
+    penaltyType: 'suspension', suspensionTerm: '3 дня', justification: 'Мера соответствует характеру нарушения в рамках правил ЧВК «MSF-043».',
     attachments: ['logs'], attachmentOther: ''
   }
 };
@@ -390,7 +390,7 @@ const timeOffExample = {
   startDate: '2026-12-28', startTime: '10:00', endDate: '2026-12-30', endTime: '18:00', duration: '',
   reasonCategory: 'Личные обстоятельства', reasonDetails: 'По семейным обстоятельствам.', availability: 'unavailable',
   substitutionNeed: 'required', substituteCallsign: 'RAVEN', substituteCode: 'MSF-D-345678-9', substituteGrade: 'К2 / КМО-2',
-  substituteTasks: 'Проверка игровых журналов.\nПодготовка сводки для руководителя.', notes: 'Пример заполнения содержит вымышленные данные.'
+  substituteTasks: 'Проверка журналов.\nПодготовка сводки для руководителя.', notes: 'Пример заполнения содержит данные.'
 };
 
 const absence = {
@@ -398,7 +398,7 @@ const absence = {
   code: '05-REP-ABS',
   title: 'Рапорт об отсутствии',
   shortTitle: 'Отсутствие',
-  description: 'Уведомить игровое командование о периоде отсутствия и порядке замещения обязанностей.',
+  description: 'Уведомить командование о периоде отсутствия и порядке замещения обязанностей.',
   minAccess: 'delta',
   formatter: 'absence',
   sections: timeOffSections('absence'),
@@ -410,7 +410,7 @@ const leave = {
   code: '05-REP-LVE',
   title: 'Рапорт об отпуске',
   shortTitle: 'Отпуск',
-  description: 'Подать игровой запрос на отпуск с указанием периода, доступности и замещения.',
+  description: 'Подать запрос на отпуск с указанием периода, доступности и замещения.',
   minAccess: 'delta',
   formatter: 'leave',
   sections: timeOffSections('leave'),
@@ -427,7 +427,7 @@ const operation = {
   code: '05-REP-OPR',
   title: 'Рапорт о результате операции',
   shortTitle: 'Результат операции',
-  description: 'Составить игровой отчёт о задачах, участниках и результатах проведённой операции.',
+  description: 'Составить отчёт о задачах, участниках и результатах проведённой операции.',
   minAccess: 'gamma',
   formatter: 'operation',
   sections: [
@@ -482,9 +482,9 @@ const operation = {
     },
     {
       id: 'losses',
-      title: 'Потери и трофеи в игровом сценарии',
+      title: 'Потери и трофеи в операции',
       fields: [
-        textarea('losses', 'Потери со стороны игровой группы', { maxLength: 512 }),
+        textarea('losses', 'Потери со стороны группы', { maxLength: 512 }),
         text('enemyLosses', 'Потери противоположной стороны по оценке', { maxLength: 256 }),
         textarea('trophies', 'Захваченные трофеи', { maxLength: 512 })
       ]
@@ -518,14 +518,14 @@ const operation = {
   ],
   example: {
     applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantPosition: 'Командир отделения',
-    operationName: 'Чистилище', operationCode: 'OP-0431', operationDate: '2026-12-22', operationTime: '19:30', location: 'Игровая карта Customs',
+    operationName: 'Чистилище', operationCode: 'OP-0431', operationDate: '2026-12-22', operationTime: '19:30', location: 'Карта Customs',
     participants: 'HAWK | MSF-D-123456-7 | К4/КУО\nWOLF | MSF-D-234567-8 | К3/КРО\nRAVEN | MSF-D-345678-9 | К2/КМО',
     totalCount: 3, status: 'Выполнена — все задачи завершены',
-    tasks: '1. Провести разведку игрового объекта.\n2. Вернуться на точку эвакуации.',
+    tasks: '1. Провести разведку объекта.\n2. Вернуться на точку эвакуации.',
     results: 'Объект обследован, группа вернулась без потерь.',
     losses: 'Отсутствуют', enemyLosses: 'Нет данных', trophies: 'Отсутствуют',
     problems: 'Задержка при передаче координат.', successes: 'Согласованные действия группы.',
-    recommendations: 'Заранее проверять игровые каналы связи.', attachments: ['screenshots', 'mission'], attachmentLinks: ''
+    recommendations: 'Заранее проверять каналы связи.', attachments: ['screenshots', 'mission'], attachmentLinks: ''
   }
 };
 

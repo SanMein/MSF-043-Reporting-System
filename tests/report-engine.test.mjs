@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { REPORT_DEFINITIONS, createEmptyReportData, getAllFields, getReportDefinition, resolveFieldOptions } from '../assets/data/reports.js';
-import { REPORT_DISCLAIMER } from '../assets/data/project.js';
 import {
   createReportText,
   getCompletion,
@@ -15,13 +14,13 @@ const NOW = new Date('2026-12-26T12:00:00Z');
 const options = { now: NOW };
 const errorIds = (report, data) => validateReport(report, data, options).map((error) => error.fieldId);
 
-test('все пять примеров проходят проверку и формируют игровой документ', () => {
+test('все пять примеров проходят проверку и формируют документ', () => {
   assert.equal(REPORT_DEFINITIONS.length, 5);
   for (const report of REPORT_DEFINITIONS) {
     assert.deepEqual(validateReport(report, report.example, options), [], report.id);
     const output = createReportText(report, report.example, options);
     assert.match(output, new RegExp(report.code));
-    assert.ok(output.includes(REPORT_DISCLAIMER));
+    assert.ok(!/игров|вымышлен/i.test(output), report.id);
     assert.ok(!output.includes('Не заполнено'), report.id);
     assert.ok(!/undefined|\[object Object\]/.test(output), report.id);
   }
@@ -84,7 +83,7 @@ test('sanitizer удаляет неизвестные поля, фильтруе
   assert.equal(sanitizeReportData(operation, { totalCount: '3.5' }).totalCount, 3.5);
 });
 
-test('идентификатор MSF-D проверяется по игровому формату', () => {
+test('идентификатор MSF-D проверяется по формату', () => {
   const report = getReportDefinition('absence');
   const data = { ...report.example, applicantCode: 'real-person-123' };
   const error = validateReport(report, data, options).find((item) => item.fieldId === 'applicantCode');

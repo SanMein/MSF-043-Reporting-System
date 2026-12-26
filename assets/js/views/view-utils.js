@@ -1,4 +1,3 @@
-import { GAME_DISCLAIMER } from '../../data/project.js';
 import { element } from '../utils.js';
 
 export function pageHeader(kicker, title, lead) {
@@ -9,16 +8,6 @@ export function pageHeader(kicker, title, lead) {
     element('p', 'page-lead', lead)
   );
   return header;
-}
-
-export function gameNotice() {
-  const notice = element('aside', 'game-notice');
-  notice.setAttribute('aria-label', 'Статус игрового проекта');
-  notice.append(
-    element('strong', '', 'Игровой проект'),
-    element('p', '', GAME_DISCLAIMER)
-  );
-  return notice;
 }
 
 export function contentPanel(title, className = '') {
@@ -68,14 +57,6 @@ export function table(caption, headers, rows) {
   tableNode.append(captionNode, thead, tbody);
   scroll.append(tableNode);
   return scroll;
-}
-
-export function externalLink(href, label) {
-  const link = element('a', 'text-link', label);
-  link.href = href;
-  link.target = '_blank';
-  link.rel = 'noopener noreferrer';
-  return link;
 }
 
 export function internalLink(hash, label, className = 'text-link') {

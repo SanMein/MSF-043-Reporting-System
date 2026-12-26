@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title description">
   <title id="title">MSF-043</title>
-  <desc id="description">Геометрический знак системы рапортов игрового проекта</desc>
+  <desc id="description">Геометрический знак внутренней системы рапортов ЧВК MSF-043</desc>
   <rect width="512" height="512" fill="#1A1D22"/>
   <path d="M56 56H456V456H56Z" fill="none" stroke="#454D5B" stroke-width="12"/>
   <path d="M56 56H176V76H76V176H56Z" fill="#F08A3C"/>

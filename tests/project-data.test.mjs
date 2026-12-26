@@ -13,7 +13,7 @@ test('настроение темы нормализуется до десяти
   assert.equal(getThemeProfile('missing').family, 'wolframium');
 });
 
-test('уровни оформления сравниваются по рангу', () => {
+test('уровни доступа сравниваются по рангу', () => {
   assert.equal(canAccessReport('delta', 'delta'), true);
   assert.equal(canAccessReport('delta', 'gamma'), false);
   assert.equal(canAccessReport('gamma', 'gamma'), true);
@@ -23,10 +23,11 @@ test('уровни оформления сравниваются по рангу
   assert.deepEqual(ACCESS_LEVELS.map((level) => level.rank), [1, 2, 3, 4]);
 });
 
-test('все обязательные служебные маршруты зарегистрированы', () => {
+test('внутренние маршруты зарегистрированы', () => {
   const ids = new Set(ROUTES.map((route) => route.id));
-  for (const id of ['reports', 'drafts', 'guide', 'about', 'sources', 'privacy', 'accessibility', 'terms']) {
+  for (const id of ['reports', 'drafts', 'guide']) {
     assert.ok(ids.has(id), id);
   }
-  assert.equal(ids.size, ROUTES.length);
+  assert.equal(ids.size, 3);
+  assert.equal(ROUTES.length, 3);
 });

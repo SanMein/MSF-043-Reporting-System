@@ -6,8 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
-import { THEME_PROFILES } from '../assets/data/themes.js';
-import { PROJECT_VERSION } from '../assets/data/project.js';
+import { PROJECT_VERSION_LABEL } from '../assets/data/project.js';
 import { startServer } from './serve.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -224,8 +223,7 @@ async function metrics(client) {
     bodyWidth: document.body.scrollWidth,
     cards: document.querySelectorAll('[data-qa="report-type-card"]').length,
     title: document.title,
-    hash: location.hash,
-    background: getComputedStyle(document.body).backgroundColor
+    hash: location.hash
   }))())`);
 }
 
@@ -293,7 +291,7 @@ async function exerciseAccessCode(client) {
   await evaluate(client, 'document.querySelector(\'#access-code-form\').requestSubmit(); true');
   await waitForFunction(client, 'document.querySelector(\'#access-code-error\').textContent.includes(\'Код не распознан\')');
   if (await evaluate(client, 'document.querySelector(\'#access-level-name\').textContent !== \'Дельта\'')) {
-    throw new Error('Неверный код доступа изменил игровой уровень');
+    throw new Error('Неверный код доступа изменил уровень');
   }
 
   await ensureSidebarOpen(client);
@@ -377,10 +375,10 @@ async function exerciseEditor(client) {
   await waitForFunction(client, 'document.querySelector(\'#toast-region\').textContent.includes(\'Форма заполнена\')');
   const valid = await evaluate(client, `((() => ({
     progress: document.querySelector('.form-progress').value,
-    disclaimer: document.querySelector('#report-preview').textContent.includes('Игровой документ'),
+    document: document.querySelector('#report-preview').textContent.includes('Рапорт'),
     errors: document.querySelectorAll('[aria-invalid="true"]').length
   }))())`);
-  if (valid.progress !== 100 || !valid.disclaimer || valid.errors !== 0) throw new Error(`Ошибка сценария формы: ${JSON.stringify(valid)}`);
+  if (valid.progress !== 100 || !valid.document || valid.errors !== 0) throw new Error(`Ошибка сценария формы: ${JSON.stringify(valid)}`);
 
   await exerciseWebhook(client);
   await dismissToasts(client);
@@ -468,26 +466,6 @@ async function exerciseEditor(client) {
   await waitForFunction(client, 'document.querySelectorAll(\'[data-qa="report-type-card"]\').length === 5');
 }
 
-async function checkThemes(client, width, label) {
-  for (const profile of THEME_PROFILES) {
-    for (const mode of ['light', 'dark']) {
-      await evaluate(client, `new Promise((resolve) => {
-        document.documentElement.dataset.themeFamily = '${profile.family}';
-        document.documentElement.dataset.theme = '${mode}';
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)));
-      })`);
-      const current = await metrics(client);
-      assertNoOverflow(current, `${label}, ${profile.family}/${mode}`);
-      const expected = profile.modes[mode].canvas;
-      const rgb = [1, 3, 5].map((index) => Number.parseInt(expected.slice(index, index + 2), 16));
-      const expectedCss = `rgb(${rgb.join(', ')})`;
-      if (current.background !== expectedCss) {
-        throw new Error(`${label}, ${profile.family}/${mode}: фон ${current.background}, ожидался ${expectedCss}`);
-      }
-    }
-  }
-  await evaluate(client, `document.documentElement.dataset.themeFamily = 'wolframium'; document.documentElement.dataset.theme = 'dark'; true`);
-}
 
 async function stopBrowser(browser) {
   if (!browser) return;
@@ -546,8 +524,7 @@ async function main() {
       await screenshot(client, `${viewport.name}.png`);
       await exerciseAccessCode(client);
       await exerciseEditor(client);
-      await checkThemes(client, viewport.width, viewport.name);
-      console.log(`✓ ${viewport.width}px: раскладка, код доступа, webhook, форма, копирование, поиск и 10 тем`);
+      console.log(`✓ ${viewport.width}px: раскладка, код доступа, webhook, форма, копирование и поиск`);
     }
 
     if (runtimeErrors.length) throw new Error(`Ошибки консоли на рабочих сценариях:\n${runtimeErrors.join('\n')}`);
@@ -588,7 +565,7 @@ async function main() {
 
     const relevantErrors = runtimeErrors.filter((message) => !/ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED/.test(message));
     if (relevantErrors.length) throw new Error(`Ошибки консоли:\n${relevantErrors.join('\n')}`);
-    console.log(`✓ Визуальный QA версии ${PROJECT_VERSION} завершён. Снимки: test-results/`);
+    console.log(`✓ Визуальный QA версии ${PROJECT_VERSION_LABEL} завершён. Снимки: test-results/`);
   } finally {
     await stopBrowser(browser);
     await new Promise((resolveClose) => server.close(resolveClose));

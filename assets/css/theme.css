@@ -1,4 +1,4 @@
-/* Wolframium UI: токены, цветовые профили и визуальные правила компонентов. */
+/* Токены и цветовые профили внутреннего интерфейса. */
 :root {
   --radius-none: 0px;
   --radius-xs: 2px;
@@ -548,14 +548,14 @@ a:hover { color: var(--accent-text-hover); }
 #connection-status[data-online="false"] { color: var(--status-warning); }
 #offline-status[data-ready="true"] { color: var(--status-success); }
 
-.game-notice, .restore-notice {
+.restore-notice {
   border: 1px solid var(--line-strong);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-control);
   background: var(--panel-2);
   color: var(--text-secondary);
 }
-.game-notice strong, .restore-notice strong { color: var(--text-primary); }
+.restore-notice strong { color: var(--text-primary); }
 
 .form-section {
   min-width: 0;
@@ -700,14 +700,14 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 .clipboard-helper { pointer-events: none; }
 
-/* Визуальные правила оболочки и текстовых блоков. */
+/* Оболочка и текстовые блоки. */
 .app-shell { user-select: none; }
 input, textarea, select, .report-preview, .content-panel, .page-header, .draft-card-main, .toast-content { user-select: text; }
 .sidebar { border-right: 1px solid var(--line); background: var(--panel); }
 .topbar { border-bottom: 1px solid var(--line); background: var(--panel); }
 .site-footer { border-top: 1px solid var(--line); background: var(--panel); }
 .sidebar-scrim { background: var(--scrim); }
-.brand-copy span, .nav-group h2, .status-card h2, .breadcrumbs, .site-footer, .footer-link { color: var(--text-secondary); }
+.brand-copy span, .nav-group h2, .status-card h2, .breadcrumbs, .site-footer { color: var(--text-secondary); }
 .brand-copy span { line-height: 1.3; }
 .nav-group h2, .status-card h2 { font-weight: 600; letter-spacing: 0.04em; }
 .nav-group h2 { padding: 0 8px; }
@@ -720,8 +720,8 @@ input, textarea, select, .report-preview, .content-panel, .page-header, .draft-c
 .report-card-footer { line-height: 1.35; }
 .field-help, .preview-note { line-height: 1.4; }
 .draft-type { line-height: 1.4; }
-.footer-game { color: var(--text-primary); font-size: 12px; font-weight: 600; }
-.footer-link:hover, .breadcrumbs a:hover { color: var(--text-primary); }
+.footer-internal { color: var(--text-primary); font-size: 12px; font-weight: 600; }
+.breadcrumbs a:hover { color: var(--text-primary); }
 .breadcrumbs li[aria-current] { color: var(--text-primary); }
 .global-search kbd {
   padding: 2px 4px;

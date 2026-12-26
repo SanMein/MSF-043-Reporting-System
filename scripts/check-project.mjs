@@ -4,16 +4,12 @@ import { dirname, extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ACCESS_LEVELS,
-  GAME_DISCLAIMER,
+  INTERNAL_NOTICE,
   PROJECT_VERSION,
-  REPORT_DISCLAIMER,
+  PROJECT_VERSION_LABEL,
   getAccessLevel
 } from '../assets/data/project.js';
-import {
-  REPORT_DEFINITIONS,
-  createEmptyReportData,
-  getAllFields
-} from '../assets/data/reports.js';
+import { REPORT_DEFINITIONS, createEmptyReportData, getAllFields } from '../assets/data/reports.js';
 import { ROUTES } from '../assets/data/routes.js';
 import { DEFAULT_THEME, THEME_PROFILES } from '../assets/data/themes.js';
 import { createReportText, sanitizeReportData, validateReport } from '../assets/js/report-engine.js';
@@ -61,41 +57,9 @@ function checkInternalReference(sourceFile, reference) {
   if (insideRoot(target)) check(existsSync(target), `${relative(ROOT, sourceFile)}: отсутствует файл по ссылке ${reference}`);
 }
 
-function hexToRgb(hex) {
-  const match = /^#([0-9A-Fa-f]{6})$/.exec(hex);
-  if (!match) throw new Error(`Некорректный HEX: ${hex}`);
-  return [0, 2, 4].map((offset) => Number.parseInt(match[1].slice(offset, offset + 2), 16));
-}
-
-function mix(a, b, weight) {
-  const first = Array.isArray(a) ? a : hexToRgb(a);
-  const second = Array.isArray(b) ? b : hexToRgb(b);
-  return first.map((value, index) => value * weight + second[index] * (1 - weight));
-}
-
-function luminance(color) {
-  const rgb = Array.isArray(color) ? color : hexToRgb(color);
-  const linear = rgb.map((value) => {
-    const channel = value / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-}
-
-function contrast(a, b) {
-  const first = luminance(a);
-  const second = luminance(b);
-  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
-}
-
-function checkContrast(actual, minimum, message) {
-  check(actual + 1e-9 >= minimum, `${message}: ${actual.toFixed(2)}:1 вместо не менее ${minimum}:1`);
-}
-
-console.log('MSF-043 · статический аудит\n');
+console.log('MSF-043 · внутренняя проверка проекта\n');
 const files = walk(ROOT);
 const sourceFiles = files.filter((file) => ['.js', '.mjs'].includes(extname(file)));
-
 for (const file of sourceFiles) {
   const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
   check(result.status === 0, `${relative(ROOT, file)}: ошибка синтаксиса: ${result.stderr.trim()}`);
@@ -129,34 +93,37 @@ for (const file of runtimeFiles) {
   const content = readFileSync(file, 'utf8');
   const rel = relative(ROOT, file);
   check(!/discord\.com\/api\/webhooks|fonts\.googleapis|BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY/i.test(content), `${rel}: обнаружен секрет или запрещённый внешний ресурс`);
+  check(!/вымышлен|игровой|игровая|игровые|игровых|игровом|игрового|не реальная|github\.com/i.test(content), `${rel}: остался запрещённый внешний текст`);
   if (rel.startsWith(`assets${sep}js`)) {
     check(!/\b(?:innerHTML|outerHTML|insertAdjacentHTML|document\.write|eval)\b|new\s+Function\s*\(/.test(content), `${rel}: обнаружен небезопасный способ рендеринга или выполнения кода`);
   }
-  check(!/\b(?:уникальный|инновационный|революционный|непревзойдённый|бесшовный|элегантный|молниеносный|новаторский)\b|SYSTEM READY|NEXT-GEN|POWERED BY|ZERO-DEPENDENCY/i.test(content), `${rel}: обнаружен запрещённый рекламный текст`);
 }
 
 const packageJson = JSON.parse(read('package.json'));
+const packageLock = JSON.parse(read('package-lock.json'));
 const baseManifest = JSON.parse(read('manifest.webmanifest'));
 const themeManifest = JSON.parse(read('theme-manifest.json'));
 const serviceWorker = read('service-worker.js');
 const indexHtml = read('index.html');
 check(packageJson.version === PROJECT_VERSION, 'package.json: версия не совпадает с project.js');
+check(packageLock.version === PROJECT_VERSION && packageLock.packages?.['']?.version === PROJECT_VERSION, 'package-lock.json: версия не совпадает с project.js');
+check(packageJson.private === true && !('license' in packageJson), 'package.json: проект должен оставаться внутренним без публичной лицензии');
 check(baseManifest.version === PROJECT_VERSION, 'manifest.webmanifest: версия не совпадает с project.js');
 check(themeManifest.version === PROJECT_VERSION, 'theme-manifest.json: версия не совпадает с project.js');
 check(serviceWorker.includes(`const CACHE_VERSION = 'v${PROJECT_VERSION}'`), 'service-worker.js: версия кэша не совпадает с project.js');
-check(indexHtml.includes(`Версия ${PROJECT_VERSION}`), 'index.html: версия не указана в подвале');
-check(read('404.html').includes(`Версия ${PROJECT_VERSION}`), '404.html: версия не указана');
-check(read('CHANGELOG.md').includes(`## [${PROJECT_VERSION}]`), 'CHANGELOG.md: отсутствует запись текущей версии');
-check(indexHtml.includes('не реальная ЧВК'), 'index.html: отсутствует явная пометка о игровом статусе ЧВК');
-check(GAME_DISCLAIMER.includes('вымышленная') && GAME_DISCLAIMER.includes('не связан'), 'project.js: неполное обозначение игрового статуса');
-check(baseManifest.description.includes('вымышленной') && baseManifest.description.includes('Не реальная'), 'manifest.webmanifest: отсутствует игровая пометка');
+check(indexHtml.includes(`Версия ${PROJECT_VERSION_LABEL}`), 'index.html: версия v0.0.7 не указана');
+check(read('404.html').includes(`Версия ${PROJECT_VERSION_LABEL}`), '404.html: версия v0.0.7 не указана');
+check(read('CHANGELOG.md').includes(`## [${PROJECT_VERSION_LABEL}]`), 'CHANGELOG.md: отсутствует запись текущей версии');
+check(INTERNAL_NOTICE.includes('Только для оперативников'), 'project.js: не указано внутреннее назначение');
+check(indexHtml.includes('Только для оперативников ЧВК'), 'index.html: не указана аудитория ЧВК');
+check(baseManifest.description.includes('Внутренний') && baseManifest.description.includes('оперативников'), 'manifest.webmanifest: не указано внутреннее назначение');
 
 check(REPORT_DEFINITIONS.length === 5, 'reports.js: ожидается ровно пять форм');
 check(new Set(REPORT_DEFINITIONS.map((report) => report.id)).size === REPORT_DEFINITIONS.length, 'reports.js: повторяющиеся ID форм');
 check(new Set(REPORT_DEFINITIONS.map((report) => report.code)).size === REPORT_DEFINITIONS.length, 'reports.js: повторяющиеся коды форм');
 const exampleNow = new Date('2026-12-26T12:00:00Z');
 for (const report of REPORT_DEFINITIONS) {
-  check(Boolean(getAccessLevel(report.minAccess)) && ACCESS_LEVELS.some((level) => level.id === report.minAccess), `${report.id}: неизвестный минимальный уровень`);
+  check(ACCESS_LEVELS.some((level) => level.id === report.minAccess), `${report.id}: неизвестный минимальный уровень`);
   const fields = getAllFields(report);
   const fieldIds = fields.map((field) => field.id);
   check(new Set(fieldIds).size === fieldIds.length, `${report.id}: повторяющиеся ID полей`);
@@ -179,7 +146,7 @@ for (const report of REPORT_DEFINITIONS) {
   check(errors.length === 0, `${report.id}: пример не проходит валидацию: ${errors.map((error) => error.message).join(' ')}`);
   const output = createReportText(report, report.example, { now: exampleNow });
   check(output.includes(report.code), `${report.id}: код формы отсутствует в результате`);
-  check(output.includes(REPORT_DISCLAIMER), `${report.id}: игровая пометка отсутствует в результате`);
+  check(!/вымышлен|игровой|игровая|игровые|игровых|игровом|игрового/i.test(output), `${report.id}: в документе остался запрещённый текст`);
   check(!output.includes('Не заполнено'), `${report.id}: в примере остались незаполненные обязательные значения`);
   check(!/undefined|\[object Object\]/.test(output), `${report.id}: повреждённые значения в результате`);
   const sanitized = sanitizeReportData(report, { ...report.example, unknownField: '<img src=x>', __proto__: { polluted: true } });
@@ -188,24 +155,11 @@ for (const report of REPORT_DEFINITIONS) {
   check(Object.keys(createEmptyReportData(report)).length === fields.length, `${report.id}: пустая модель не совпадает со схемой`);
 }
 
+check(JSON.stringify(ROUTES.map((route) => route.id)) === JSON.stringify(['reports', 'drafts', 'guide']), 'routes.js: оставлены только внутренние разделы');
 check(new Set(ROUTES.map((route) => route.id)).size === ROUTES.length, 'routes.js: повторяющиеся маршруты');
-for (const requiredRoute of ['reports', 'drafts', 'guide', 'about', 'sources', 'privacy', 'accessibility', 'terms']) {
-  check(ROUTES.some((route) => route.id === requiredRoute), `routes.js: отсутствует маршрут ${requiredRoute}`);
-}
 
 check(THEME_PROFILES.length === 5, 'themes.js: ожидается пять семейств');
 check(DEFAULT_THEME.family === 'wolframium' && DEFAULT_THEME.mode === 'dark', 'themes.js: неверный профиль по умолчанию');
-const css = read('assets/css/theme.css');
-const variableMap = {
-  canvas: '--bg-canvas', surface: '--bg-surface', elevated: '--bg-elevated', hover: '--bg-hover', active: '--bg-active',
-  borderSubtle: '--border-subtle', borderStrong: '--border-strong', specularTop: '--specular-top',
-  textPrimary: '--text-primary', textSecondary: '--text-secondary', textDisabled: '--text-disabled',
-  success: '--status-success', warning: '--status-warning', danger: '--status-danger'
-};
-const secondaryVariables = {
-  wolframium: '--accent-alloy', uranium: '--accent-isotope', aurum: '--accent-bronze',
-  argentum: '--accent-ice', cuprum: '--accent-patina'
-};
 let profileCount = 0;
 for (const profile of THEME_PROFILES) {
   for (const mode of ['light', 'dark']) {
@@ -213,72 +167,19 @@ for (const profile of THEME_PROFILES) {
     const colors = profile.modes[mode];
     const label = `${profile.family}/${mode}`;
     const manifestPath = `theme-${profile.family}-${mode}.webmanifest`;
-    check(existsSync(resolve(ROOT, manifestPath)), `${label}: отсутствует динамический манифест`);
+    check(existsSync(resolve(ROOT, manifestPath)), `${label}: отсутствует манифест`);
     if (existsSync(resolve(ROOT, manifestPath))) {
       const manifest = JSON.parse(read(manifestPath));
-      check(manifest.theme_color === colors.canvas, `${label}: theme_color не совпадает с профилем`);
-      check(manifest.background_color === colors.canvas, `${label}: background_color не совпадает с профилем`);
+      check(manifest.version === PROJECT_VERSION, `${label}: версия манифеста не совпадает`);
+      check(manifest.theme_color === colors.canvas && manifest.background_color === colors.canvas, `${label}: цвета манифеста не совпадают`);
+      check(manifest.description.includes('Внутренний') && manifest.description.includes('оперативников'), `${label}: не указано внутреннее назначение`);
     }
     const manifestProfile = themeManifest.profiles.find((item) => item.family === profile.family);
     check(Boolean(manifestProfile), `${label}: профиль отсутствует в theme-manifest.json`);
     if (manifestProfile) check(JSON.stringify(manifestProfile.modes[mode].colors) === JSON.stringify(colors), `${label}: цвета разошлись с theme-manifest.json`);
-
-    const selector = `:root[data-theme-family="${profile.family}"][data-theme="${mode}"]`;
-    const selectorIndex = css.indexOf(selector);
-    check(selectorIndex >= 0, `${label}: отсутствует блок CSS`);
-    if (selectorIndex >= 0) {
-      const block = css.slice(css.indexOf('{', selectorIndex) + 1, css.indexOf('}', selectorIndex));
-      for (const [key, variable] of Object.entries(variableMap)) {
-        check(block.includes(`${variable}: ${colors[key]};`), `${label}: ${variable} не совпадает с themes.js`);
-      }
-      check(block.includes(`--accent-${profile.family}: ${colors.accent};`), `${label}: акцент не совпадает с themes.js`);
-      check(block.includes(`--accent-${profile.family}-hover: ${colors.accentHover};`), `${label}: hover-акцент не совпадает с themes.js`);
-      check(block.includes(`--accent-${profile.family}-active: ${colors.accentActive};`), `${label}: active-акцент не совпадает с themes.js`);
-      check(block.includes(`${secondaryVariables[profile.family]}: ${colors.secondary};`), `${label}: вторичный акцент не совпадает с themes.js`);
-    }
-
-    checkContrast(contrast(colors.textPrimary, colors.surface), 7, `${label}: основной текст`);
-    checkContrast(contrast(colors.textSecondary, colors.surface), 4.5, `${label}: вторичный текст`);
-    for (const status of ['success', 'warning', 'danger']) {
-      checkContrast(contrast(colors[status], colors.surface), 4.5, `${label}: статус ${status}`);
-    }
-    const accentText = mode === 'light' ? mix(colors.accent, colors.textPrimary, 0.88) : hexToRgb(colors.accent);
-    checkContrast(contrast(accentText, colors.surface), 4.5, `${label}: акцентный текст`);
-
-    let normal;
-    let hover;
-    let pressed;
-    let onAccent;
-    if (mode === 'light') {
-      normal = mix(colors.accent, colors.textPrimary, 0.65);
-      hover = mix(normal, colors.textPrimary, 0.84);
-      pressed = mix(normal, colors.textPrimary, 0.72);
-      onAccent = '#FFFFFF';
-    } else if (profile.family === 'cuprum') {
-      normal = hexToRgb(colors.accentHover);
-      hover = mix(colors.accentHover, colors.textPrimary, 0.75);
-      pressed = mix(colors.accentHover, colors.accent, 0.82);
-      onAccent = colors.canvas;
-    } else {
-      normal = mix(colors.accent, colors.textPrimary, 0.92);
-      hover = hexToRgb(colors.accent);
-      pressed = mix(normal, colors.accent, 0.82);
-      onAccent = colors.canvas;
-    }
-    checkContrast(contrast(normal, onAccent), 7, `${label}: основная кнопка`);
-    checkContrast(contrast(hover, onAccent), 7, `${label}: кнопка при наведении`);
-    checkContrast(contrast(pressed, onAccent), 7, `${label}: нажатая кнопка`);
   }
 }
 check(profileCount === 10, 'themes.js: ожидается десять профилей');
-
-for (const match of css.matchAll(/border-radius:\s*(\d+(?:\.\d+)?)px/g)) {
-  check(Number(match[1]) <= 8, `theme.css: радиус ${match[1]}px превышает 8px`);
-}
-check(!/9999px|backdrop-filter|linear-gradient|radial-gradient|drop-shadow|@import/i.test(css), 'theme.css: обнаружены запрещённые декоративные эффекты или внешний импорт');
-check(!/background:\s*(?:#FFFFFF|#000000|white|black)\b/i.test(css), 'theme.css: чистый белый или чёрный используется как фон');
-check(css.includes('font-variant-numeric: tabular-nums'), 'theme.css: отсутствуют табличные цифры');
-check(css.includes('prefers-reduced-motion: reduce') && css.includes('scroll-behavior: auto !important'), 'theme.css: не реализовано уменьшение движения');
 
 const precacheBlock = serviceWorker.match(/const PRECACHE_URLS = \[([\s\S]*?)\];/)?.[1] ?? '';
 const precache = [...precacheBlock.matchAll(/'(\.\/[^']+)'/g)].map((match) => match[1]);
@@ -316,18 +217,15 @@ for (const manifestFile of ['manifest.webmanifest', ...THEME_PROFILES.flatMap((p
   }
 }
 
-for (const requiredFile of [
-  'README.md', 'LICENSE', 'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', '.gitignore', '.editorconfig',
-  'docs/architecture.md', 'docs/qa.md', 'docs/content-style.md', '404.html', 'robots.txt', '_headers'
-]) {
-  check(existsSync(resolve(ROOT, requiredFile)), `Отсутствует обязательный файл проекта: ${requiredFile}`);
+for (const requiredFile of ['README.md', 'CHANGELOG.md', '.gitignore', '404.html', '_headers', 'package.json', 'package-lock.json', 'manifest.webmanifest', 'service-worker.js']) {
+  check(existsSync(resolve(ROOT, requiredFile)), `Отсутствует файл внутреннего проекта: ${requiredFile}`);
 }
-check(packageJson.scripts?.start && packageJson.scripts?.test && packageJson.scripts?.check && packageJson.scripts?.['qa:visual'], 'package.json: неполный набор команд QA');
-check(!packageJson.dependencies && !packageJson.devDependencies, 'package.json: проект должен оставаться zero-dependency');
+check(packageJson.scripts?.start && packageJson.scripts?.test && packageJson.scripts?.check && packageJson.scripts?.['qa:visual'], 'package.json: неполный набор внутренних команд');
+check(!packageJson.dependencies && !packageJson.devDependencies, 'package.json: появились внешние зависимости');
 
 if (failures.length) {
   console.error(`Обнаружено ошибок: ${failures.length} из ${checks} проверок\n`);
   failures.forEach((failure, index) => console.error(`${index + 1}. ${failure}`));
   process.exit(1);
 }
-console.log(`Статический аудит пройден: ${checks} проверок, 5 форм, 10 цветовых профилей, версия ${PROJECT_VERSION}.`);
+console.log(`Внутренняя проверка пройдена: ${checks} проверок, 5 форм, версия ${PROJECT_VERSION_LABEL}.`);

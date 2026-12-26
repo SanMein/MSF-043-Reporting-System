@@ -2,7 +2,7 @@ import { canAccessReport, getAccessLevel } from '../../data/project.js';
 import { createEmptyReportData, getAllFields } from '../../data/reports.js';
 import { ReportForm } from '../report-form.js';
 import { debounce, element } from '../utils.js';
-import { contentPanel, gameNotice, internalLink, pageHeader, paragraph } from './view-utils.js';
+import { contentPanel, internalLink, pageHeader, paragraph } from './view-utils.js';
 
 export class ReportsView {
   constructor({
@@ -44,10 +44,9 @@ export class ReportsView {
     this.container.replaceChildren();
     this.container.append(pageHeader(
       'Рабочая область',
-      'Оформление игровых рапортов',
-      'Выберите форму, заполните обязательные поля и выгрузите текст. По умолчанию данные обрабатываются в браузере; внешняя отправка происходит только после вашего подтверждения.'
+      'Рапорты ЧВК «MSF-043»',
+      'Выберите форму, заполните обязательные поля и выгрузите текст. Внешняя отправка происходит только после вашего подтверждения.'
     ));
-    this.container.append(gameNotice());
     this.container.append(this.renderCatalog());
 
     const definition = this.definitions.find((report) => report.id === this.selectedType);
@@ -68,9 +67,9 @@ export class ReportsView {
       const required = getAccessLevel(definition.minAccess);
       const locked = contentPanel('', 'empty-state');
       locked.append(
-        element('h2', '', 'Уровень оформления не позволяет открыть форму'),
-        paragraph(`Для документа «${definition.shortTitle}» требуется уровень «${required.name}». Измените уровень в боковой панели или выберите другую форму.`),
-        element('p', 'muted-text', 'Уровень оформления используется только внутри игры и не является защитой данных.')
+        element('h2', '', 'Уровень доступа не позволяет открыть форму'),
+        paragraph(`Для документа «${definition.shortTitle}» требуется уровень «${required.name}». Введите код доступа в боковой панели или выберите другую форму.`),
+        element('p', 'muted-text', 'Доступные формы определяются уровнем оперативника.')
       );
       this.container.append(locked);
       return;
@@ -88,7 +87,7 @@ export class ReportsView {
     const titleGroup = element('div', 'catalog-title-group');
     titleGroup.append(
       element('h2', '', 'Выберите тип документа'),
-      paragraph('Все документы относятся к вымышленному игровому сценарию.', 'section-description')
+      paragraph('Документы для оперативников ЧВК «MSF-043».', 'section-description')
     );
     const headerActions = element('div', 'catalog-actions');
     const favorites = this.favoriteStore.list().filter((id) => this.definitions.some((report) => report.id === id));

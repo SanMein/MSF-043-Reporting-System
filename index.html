@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Локальная система оформления пяти рапортов вымышленной игровой ЧВК «MSF-043». Черновики, проверка полей, Markdown и офлайн-режим.">
+  <meta name="description" content="Внутренняя система рапортов ЧВК «MSF-043» для оперативников. Черновики, проверка полей, Markdown, webhook и офлайн-режим.">
   <meta name="theme-color" content="#121417">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://discord.com https://canary.discord.com https://ptb.discord.com https://discordapp.com; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <title>Создание рапорта — MSF-043 · Система рапортов</title>
+  <title>Создание рапорта — MSF-043 · Внутренняя система рапортов</title>
   <link rel="icon" href="./assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -23,7 +23,7 @@
           <img src="./assets/icons/icon.svg" alt="" width="44" height="44">
           <span class="brand-copy">
             <strong>MSF-043</strong>
-            <span>Система рапортов</span>
+            <span>Внутренняя система</span>
           </span>
         </a>
         <button class="secondary-button sidebar-close" id="sidebar-close" type="button">Закрыть</button>
@@ -34,15 +34,11 @@
           <h2 id="nav-working-title">Рабочая область</h2>
           <div id="nav-working"></div>
         </section>
-        <section class="nav-group" aria-labelledby="nav-project-title">
-          <h2 id="nav-project-title">Проект</h2>
-          <div id="nav-project"></div>
-        </section>
       </nav>
 
       <div class="sidebar-status">
         <section class="status-card" aria-labelledby="access-title">
-          <h2 id="access-title">Уровень оформления</h2>
+          <h2 id="access-title">Уровень доступа</h2>
           <p class="access-current">Текущий уровень: <strong id="access-level-name">Дельта</strong></p>
           <p class="status-description" id="access-description"></p>
           <form id="access-code-form" class="access-code-form">
@@ -55,10 +51,10 @@
             <p class="field-error" id="access-code-error" role="alert" hidden></p>
           </form>
           <button class="secondary-button access-reset-button" id="access-code-reset" type="button">Сбросить до Дельты</button>
-          <p class="status-note">Игровой код переключает только оформление и не является аутентификацией.</p>
+          <p class="status-note">Код доступа открывает формы по уровню оперативника.</p>
         </section>
         <section class="status-card system-status" aria-labelledby="system-title">
-          <h2 id="system-title">Состояние приложения</h2>
+          <h2 id="system-title">Состояние системы</h2>
           <div class="status-row">
             <span class="status-dot" aria-hidden="true"></span>
             <span id="connection-status">Локальный режим</span>
@@ -83,7 +79,7 @@
 
         <div class="global-search" id="global-search" role="search">
           <label class="visually-hidden" for="global-search-input">Поиск по разделам, формам и черновикам</label>
-          <input id="global-search-input" type="search" placeholder="Поиск по проекту" autocomplete="off" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
+          <input id="global-search-input" type="search" placeholder="Поиск по рапортам" autocomplete="off" aria-autocomplete="list" aria-controls="search-suggestions" aria-expanded="false">
           <kbd aria-label="Горячая клавиша Control K">Ctrl K</kbd>
           <ul class="suggestions" id="search-suggestions" role="listbox" aria-label="Результаты поиска" hidden></ul>
         </div>
@@ -113,12 +109,10 @@
 
       <footer class="site-footer">
         <div class="footer-meta">
-          <span id="footer-version">Версия 0.0.6</span>
+          <span id="footer-version">Версия v0.0.7</span>
           <span>Данные хранятся локально</span>
-          <a id="repository-link" href="https://github.com/SanMein/MSF-043-Reporting-System" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
-        <p class="footer-game">ЧВК «MSF-043» — игровая вымышленная организация, не реальная ЧВК.</p>
-        <nav class="footer-nav" id="nav-legal" aria-label="Служебные страницы"></nav>
+        <p class="footer-internal">Только для оперативников ЧВК «MSF-043».</p>
       </footer>
     </div>
   </div>

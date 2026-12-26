@@ -11,10 +11,10 @@ export function getAccessLevelForDigest(digest) {
 export async function digestAccessCode(input, subtle = globalThis.crypto?.subtle) {
   const code = String(input ?? '').trim();
   if (!code) {
-    throw new Error('Код доступа не введён. Введите игровой код или сбросьте уровень до Дельты.');
+    throw new Error('Код доступа не введён. Введите код или сбросьте уровень до Дельты.');
   }
   if (code.length > 128) {
-    throw new Error('Код доступа слишком длинный. Вставьте код целиком из игрового регламента, не добавляя пробелы.');
+    throw new Error('Код доступа слишком длинный. Вставьте код целиком из регламента ЧВК, не добавляя пробелы.');
   }
   if (!subtle) {
     throw new Error('Браузер не предоставил проверку SHA-256. Откройте приложение через HTTPS или localhost и обновите страницу.');

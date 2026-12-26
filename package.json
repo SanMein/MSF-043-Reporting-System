@@ -1,10 +1,9 @@
 {
   "name": "msf-043-reporting-system",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "private": true,
   "type": "module",
-  "description": "Локальная PWA для оформления рапортов вымышленной игровой ЧВК MSF-043",
-  "license": "MIT",
+  "description": "Внутренняя PWA для рапортов оперативников ЧВК MSF-043",
   "engines": {
     "node": ">=22.0.0"
   },
