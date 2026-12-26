@@ -1,6 +1,6 @@
 {
-  "name": "Wolframium UI",
-  "version": "0.0.6",
+  "name": "MSF-043 · Внутренние темы",
+  "version": "0.0.7",
   "default": {
     "family": "wolframium",
     "mode": "dark"

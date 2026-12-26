@@ -273,7 +273,6 @@
   max-width: 780px;
 }
 
-.game-notice,
 .restore-notice {
   display: grid;
   gap: 4px;
@@ -653,20 +652,15 @@
   margin-top: auto;
 }
 
-.footer-meta,
-.footer-nav {
+.footer-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
 }
 
-.footer-game {
+.footer-internal {
   max-width: 900px;
-}
-
-.footer-link {
-  text-decoration: none;
 }
 
 .confirm-dialog .dialog-content {
@@ -718,7 +712,7 @@
 .global-search kbd,
 .breadcrumbs,
 .site-footer,
-.footer-game,
+.footer-internal,
 .page-lead,
 .brand-copy span,
 .nav-group h2,
@@ -929,8 +923,7 @@
     padding: 16px;
   }
 
-  .footer-meta,
-  .footer-nav {
+  .footer-meta {
     align-items: flex-start;
     flex-direction: column;
   }
@@ -1030,7 +1023,6 @@
   .site-footer,
   .report-catalog,
   .page-header,
-  .game-notice,
   .form-panel,
   .preview-actions,
   .preview-note,

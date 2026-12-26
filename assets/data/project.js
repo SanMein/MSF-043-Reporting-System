@@ -1,9 +1,8 @@
-export const PROJECT_VERSION = '0.0.6';
-export const PROJECT_NAME = 'MSF-043 · Система рапортов';
+export const PROJECT_VERSION = '0.0.7';
+export const PROJECT_VERSION_LABEL = `v${PROJECT_VERSION}`;
+export const PROJECT_NAME = 'MSF-043 · Внутренняя система рапортов';
 export const STORAGE_PREFIX = 'msf043';
-
-export const GAME_DISCLAIMER = 'ЧВК «MSF-043» — вымышленная организация игрового сообщества. Проект не связан с реальными военными, охранными или частными военными компаниями.';
-export const REPORT_DISCLAIMER = 'Игровой документ вымышленной ЧВК «MSF-043». Не является реальным военным, охранным или юридическим документом.';
+export const INTERNAL_NOTICE = 'Внутренний инструмент ЧВК «MSF-043». Только для оперативников ЧВК.';
 
 export const ACCESS_LEVELS = [
   {
@@ -22,13 +21,13 @@ export const ACCESS_LEVELS = [
     id: 'beta',
     name: 'Бета',
     rank: 3,
-    description: 'Все формы. Уровень используется только для игрового оформления.'
+    description: 'Все формы для оперативников ЧВК.'
   },
   {
     id: 'alpha',
     name: 'Альфа',
     rank: 4,
-    description: 'Все формы. Уровень используется только для игрового оформления.'
+    description: 'Все формы для оперативников ЧВК.'
   }
 ];
 

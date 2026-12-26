@@ -1,7 +1,7 @@
 /* Офлайн-кэш MSF-043. Версия должна совпадать с PROJECT_VERSION. */
 const CACHE_PREFIX = 'msf043-';
-const CACHE_VERSION = 'v0.0.6';
-const CACHE_REVISION = 'r1';
+const CACHE_VERSION = 'v0.0.7';
+const CACHE_REVISION = 'r2';
 const CACHE_NAME = `${CACHE_PREFIX}${CACHE_VERSION}-${CACHE_REVISION}`;
 
 const PRECACHE_URLS = [
@@ -20,7 +20,6 @@ const PRECACHE_URLS = [
   './theme-cuprum-light.webmanifest',
   './theme-cuprum-dark.webmanifest',
   './theme-manifest.json',
-  './robots.txt',
   './assets/css/theme.css',
   './assets/css/style.css',
   './assets/data/project.js',

@@ -41,7 +41,7 @@ test('webhook принимает только корректные HTTPS-адр�
 });
 
 test('длинный рапорт разбивается на сообщения без потери содержимого', () => {
-  const text = Array.from({ length: 500 }, (_, index) => `строка ${index} с игровыми данными`).join('\n');
+  const text = Array.from({ length: 500 }, (_, index) => `строка ${index} с данными`).join('\n');
   const chunks = splitWebhookMessage(text, { limit: 200, maxChunks: 100 });
   assert.ok(chunks.length > 1);
   assert.ok(chunks.every((chunk) => chunk.length <= 200));
@@ -56,13 +56,13 @@ test('отправка webhook использует JSON и запрещает �
     calls.push({ url, options });
     return { ok: true, status: 200, headers: new Headers() };
   };
-  const result = await sendDiscordWebhook({ url: VALID_WEBHOOK, text: 'Игровой рапорт', fetchImpl });
+  const result = await sendDiscordWebhook({ url: VALID_WEBHOOK, text: 'Рапорт', fetchImpl });
   assert.deepEqual(result, { messages: 1 });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].url, VALID_WEBHOOK);
   assert.equal(calls[0].options.method, 'POST');
   const payload = JSON.parse(calls[0].options.body);
-  assert.equal(payload.content, 'Игровой рапорт');
+  assert.equal(payload.content, 'Рапорт');
   assert.deepEqual(payload.allowed_mentions, { parse: [] });
 });
 
@@ -77,7 +77,7 @@ test('ограничение частоты повторяется, а ошиб�
   };
   const result = await sendDiscordWebhook({
     url: VALID_WEBHOOK,
-    text: 'Игровой рапорт',
+    text: 'Рапорт',
     fetchImpl,
     wait: async (delay) => delays.push(delay)
   });
@@ -87,7 +87,7 @@ test('ограничение частоты повторяется, а ошиб�
 
   await assert.rejects(sendDiscordWebhook({
     url: VALID_WEBHOOK,
-    text: 'Игровой рапорт',
+    text: 'Рапорт',
     fetchImpl: async () => ({ ok: false, status: 403, headers: new Headers() })
   }), /HTTP 403.*Проверьте webhook/);
 });

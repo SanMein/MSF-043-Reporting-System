@@ -108,7 +108,7 @@ export class ReportForm {
     this.preview.id = 'report-preview';
     this.preview.tabIndex = 0;
     this.preview.setAttribute('aria-label', 'Текст подготовленного рапорта');
-    const previewNote = element('p', 'preview-note', 'Без явной отправки текст остаётся на этом устройстве. Перед публикацией проверьте содержимое и ограничения сервиса.');
+    const previewNote = element('p', 'preview-note', 'Без явной отправки текст остаётся на этом устройстве. Перед отправкой проверьте содержимое и ограничения сервиса.');
     const previewActions = element('div', 'preview-actions');
     previewActions.append(
       this.actionButton('copy', 'Скопировать текст', 'primary-button'),
@@ -481,7 +481,7 @@ export class ReportForm {
       this.syncControls();
       this.updateVisibility();
       this.updateOutput();
-      this.onNotify('Поля заполнены вымышленным примером. Проверьте текст перед использованием.', 'info');
+      this.onNotify('Поля заполнены примером. Проверьте текст перед использованием.', 'info');
       return;
     }
 

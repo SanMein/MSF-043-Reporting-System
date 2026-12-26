@@ -70,7 +70,7 @@ export class ThemeController {
       const modeName = mode === 'dark' ? 'Тёмная тема' : 'Светлая тема';
       this.modeToggle.textContent = modeName;
       this.modeToggle.setAttribute('aria-pressed', String(mode === 'dark'));
-      this.modeToggle.setAttribute('aria-label', `${modeName}. Нажмите, чтобы переключить оформление.`);
+      this.modeToggle.setAttribute('aria-label', `${modeName}. Нажмите, чтобы переключить тему.`);
       this.modeToggle.title = mode === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему';
     }
     if (this.themeColor) this.themeColor.content = colors.canvas;

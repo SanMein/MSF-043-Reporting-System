@@ -21,7 +21,7 @@ test('локальный сервер отдаёт приложение и за�
     assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
     const html = await response.text();
     assert.match(html, /id="view-root"/);
-    assert.match(html, /не реальная ЧВК/);
+    assert.match(html, /Только для оперативников ЧВК/);
   });
 });
 
