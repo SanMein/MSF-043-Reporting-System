@@ -1,22 +1,59 @@
 const MSF_CODE_PATTERN = '^MSF-D-[0-9]{6}-[0-9]$';
 
-const GRADES = ['Ku', 'K1', 'K2', 'K3', 'K4', 'K5', 'K6'].map((value) => ({ value, label: value }));
-const COMBAT_GRADES = ['K1', 'K2', 'K3', 'K4', 'K5', 'K6'].map((value) => ({ value, label: value }));
-const CORPS = ['SSC', 'RSC', 'MSC', 'TSC', 'ERS'].map((value) => ({ value, label: value }));
+const GRADES = ['Ку', 'К1', 'К2', 'К3', 'К4', 'К5', 'К6'].map((value) => ({ value, label: value }));
+const COMBAT_GRADES = ['К1', 'К2', 'К3', 'К4', 'К5', 'К6'].map((value) => ({ value, label: value }));
+const CORPS = ['КУО', 'КРО', 'КМО', 'КТО', 'КВС'].map((value) => ({ value, label: value }));
 const CORPS_WITH_NONE = [{ value: 'none', label: 'Отсутствует' }, ...CORPS];
 const POSITIONS = ['Модератор', 'Инструктор', 'Аналитик', 'Логист', 'Командир отделения', 'Командир взвода', 'Начальник штаба', 'Заместитель командира'].map((value) => ({ value, label: value }));
 const POSITIONS_WITH_NONE = [{ value: 'none', label: 'Отсутствует' }, ...POSITIONS];
 
 const CORPS_GRADES = {
-  SSC: ['SSC-1', 'SSC-2', 'SSC-3', 'SSC-4'],
-  RSC: ['RSC-1', 'RSC-2', 'RSC-3', 'RSC-4'],
-  MSC: ['MSC-1', 'MSC-2', 'MSC-3'],
-  TSC: ['TSC-1', 'TSC-2', 'TSC-3', 'TSC-4'],
-  ERS: ['ERS-1', 'ERS-2', 'ERS-3']
+  КУО: ['КУО-1', 'КУО-2', 'КУО-3', 'КУО-4'],
+  КРО: ['КРО-1', 'КРО-2', 'КРО-3', 'КРО-4'],
+  КМО: ['КМО-1', 'КМО-2', 'КМО-3'],
+  КТО: ['КТО-1', 'КТО-2', 'КТО-3', 'КТО-4'],
+  КВС: ['КВС-1', 'КВС-2', 'КВС-3']
 };
 
+const CORPS_ROLES = {
+  'КУО-1': 'Стажёр',
+  'КУО-2': 'Штурмовик',
+  'КУО-3': 'Пулемётчик',
+  'КУО-4': 'Командир корпуса',
+  'КРО-1': 'Разведчик',
+  'КРО-2': 'Снайпер',
+  'КРО-3': 'Марксман',
+  'КРО-4': 'Командир корпуса',
+  'КМО-1': 'Санитар',
+  'КМО-2': 'Парамедик',
+  'КМО-3': 'Командир корпуса',
+  'КТО-1': 'Механик',
+  'КТО-2': 'Инженер',
+  'КТО-3': 'Пилот',
+  'КТО-4': 'Командир корпуса',
+  'КВС-1': 'Офицер по связям с общественностью',
+  'КВС-2': 'Офицер по оперативным связям',
+  'КВС-3': 'Дипломатический офицер'
+};
+
+const LEGACY_CORPS = { КУО: 'SSC', КРО: 'RSC', КМО: 'MSC', КТО: 'TSC', КВС: 'ERS' };
+const LEGACY_SELECT_VALUES = { Ku: 'Ку', K1: 'К1', K2: 'К2', K3: 'К3', K4: 'К4', K5: 'К5', K6: 'К6' };
+for (const [corps, legacyCorps] of Object.entries(LEGACY_CORPS)) {
+  LEGACY_SELECT_VALUES[legacyCorps] = corps;
+  for (const grade of CORPS_GRADES[corps]) {
+    LEGACY_SELECT_VALUES[grade.replace(corps, legacyCorps)] = grade;
+  }
+}
+
+export function normalizeSelectValue(value) {
+  return LEGACY_SELECT_VALUES[value] ?? value;
+}
+
 const options = (values) => values.map((value) => ({ value, label: value }));
-const corpsGradeOptions = (corps) => options(CORPS_GRADES[corps] ?? []);
+const corpsGradeOptions = (corps) => (CORPS_GRADES[corps] ?? []).map((value) => ({
+  value,
+  label: `${value} — ${CORPS_ROLES[value]}`
+}));
 
 function text(id, label, settings = {}) {
   return { id, label, type: 'text', ...settings };
@@ -101,7 +138,7 @@ function substitutionFields(prefix) {
     text('substituteGrade', 'Грейд замещающего', {
       required: true,
       maxLength: 32,
-      placeholder: 'Например, K3 / SSC-2',
+      placeholder: 'Например, К3 / КУО-2',
       visibleWhen
     }),
     textarea('substituteTasks', 'Переданные задачи и обязанности', {
@@ -190,15 +227,15 @@ const promotion = {
     }
   ],
   example: {
-    applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantGrade: 'K4', applicantCorps: 'SSC', applicantPosition: 'Инструктор',
-    subjectCallsign: 'WOLF', subjectCode: 'MSF-D-234567-8', subjectGrade: 'K2', subjectCorps: 'RSC',
+    applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantGrade: 'К4', applicantCorps: 'КУО', applicantPosition: 'Инструктор',
+    subjectCallsign: 'WOLF', subjectCode: 'MSF-D-234567-8', subjectGrade: 'К2', subjectCorps: 'КРО',
     eventDate: '2026-12-20', basis: 'operation', operationName: 'Стальной кулак', operationDescription: 'Учебная операция игрового сообщества на карте Reserve.',
     tactical: 'Своевременно менял позицию и передавал информацию группе.',
     teamwork: 'Согласовывал действия с командой и прикрывал союзников.',
     equipment: 'Уверенно применял доступное снаряжение в игровом сценарии.',
     leadership: 'Предложил план эвакуации и организовал его выполнение.',
     extra: 'Нарушений игрового регламента не зафиксировано.',
-    promotionType: 'combat', newGrade: 'K3', justification: 'Оперативник稳定но выполнил учебные задачи и показал готовность к следующему грейду.'
+    promotionType: 'combat', newGrade: 'К3', justification: 'Оперативник стабильно выполнил учебные задачи и показал готовность к следующему грейду.'
   }
 };
 
@@ -255,7 +292,7 @@ const discipline = {
           { value: 'downgrade-combat', label: 'Понижение основного боевого грейда' },
           { value: 'downgrade-specialized', label: 'Понижение уровня корпуса' },
           { value: 'revoke-specialized', label: 'Лишение уровня корпуса' },
-          { value: 'ku-status', label: 'Перевод в статус Ku с повторной аттестацией' },
+          { value: 'ku-status', label: 'Перевод в статус Ку с повторной аттестацией' },
           { value: 'expulsion', label: 'Исключение из игрового сообщества' }
         ], { required: true }),
         text('suspensionTerm', 'Срок отстранения', {
@@ -282,12 +319,12 @@ const discipline = {
     }
   ],
   example: {
-    applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantGrade: 'K4', applicantCorps: 'SSC', applicantPosition: 'Модератор',
-    subjectCallsign: 'WOLF', subjectCode: 'MSF-D-234567-8', subjectGrade: 'K3', subjectCorps: 'RSC',
+    applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantGrade: 'К4', applicantCorps: 'КУО', applicantPosition: 'Модератор',
+    subjectCallsign: 'WOLF', subjectCode: 'MSF-D-234567-8', subjectGrade: 'К3', subjectCorps: 'КРО',
     incidentDate: '2026-12-21', location: 'Голосовой канал игрового сообщества', violationType: 'reglament', reglamentPoint: '3.2',
     violationDetails: 'Оперативник неоднократно игнорировал указания руководителя учебной группы.',
     essence: 'Во время учебного сценария были нарушены согласованные правила взаимодействия.',
-    witnesses: 'RAVEN | MSF-D-345678-9 | K2', previousViolations: 'Не зафиксированы', explanation: 'Оперативник подтвердил получение указания.',
+    witnesses: 'RAVEN | MSF-D-345678-9 | К2', previousViolations: 'Не зафиксированы', explanation: 'Оперативник подтвердил получение указания.',
     penaltyType: 'suspension', suspensionTerm: '3 игровых дня', justification: 'Мера соответствует характеру нарушения в рамках правил игрового сообщества.',
     attachments: ['logs'], attachmentOther: ''
   }
@@ -349,10 +386,10 @@ function timeOffSections(kind) {
 }
 
 const timeOffExample = {
-  applicantCallsign: 'CLOAKER', applicantCode: 'MSF-D-456789-0', applicantGrade: 'K3', applicantCorps: 'MSC', applicantPosition: 'Аналитик',
+  applicantCallsign: 'CLOAKER', applicantCode: 'MSF-D-456789-0', applicantGrade: 'К3', applicantCorps: 'КМО', applicantPosition: 'Аналитик',
   startDate: '2026-12-28', startTime: '10:00', endDate: '2026-12-30', endTime: '18:00', duration: '',
   reasonCategory: 'Личные обстоятельства', reasonDetails: 'По семейным обстоятельствам.', availability: 'unavailable',
-  substitutionNeed: 'required', substituteCallsign: 'RAVEN', substituteCode: 'MSF-D-345678-9', substituteGrade: 'K2 / MSC-2',
+  substitutionNeed: 'required', substituteCallsign: 'RAVEN', substituteCode: 'MSF-D-345678-9', substituteGrade: 'К2 / КМО-2',
   substituteTasks: 'Проверка игровых журналов.\nПодготовка сводки для руководителя.', notes: 'Пример заполнения содержит вымышленные данные.'
 };
 
@@ -482,7 +519,7 @@ const operation = {
   example: {
     applicantCallsign: 'HAWK', applicantCode: 'MSF-D-123456-7', applicantPosition: 'Командир отделения',
     operationName: 'Чистилище', operationCode: 'OP-0431', operationDate: '2026-12-22', operationTime: '19:30', location: 'Игровая карта Customs',
-    participants: 'HAWK | MSF-D-123456-7 | K4/SSC\nWOLF | MSF-D-234567-8 | K3/RSC\nRAVEN | MSF-D-345678-9 | K2/MSC',
+    participants: 'HAWK | MSF-D-123456-7 | К4/КУО\nWOLF | MSF-D-234567-8 | К3/КРО\nRAVEN | MSF-D-345678-9 | К2/КМО',
     totalCount: 3, status: 'Выполнена — все задачи завершены',
     tasks: '1. Провести разведку игрового объекта.\n2. Вернуться на точку эвакуации.',
     results: 'Объект обследован, группа вернулась без потерь.',

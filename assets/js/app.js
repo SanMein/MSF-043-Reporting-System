@@ -7,6 +7,7 @@ import {
 } from '../data/project.js';
 import { REPORT_DEFINITIONS, getReportDefinition } from '../data/reports.js';
 import { ROUTES, getRoute, routePath } from '../data/routes.js';
+import { resolveAccessCode } from './access-control.js';
 import { DraftStore, FavoriteStore, SessionStore, getBrowserStorage } from './report-store.js';
 import { ThemeController } from './theme.js';
 import { element, formatStoredDate } from './utils.js';
@@ -129,7 +130,12 @@ class App {
     document.getElementById('sidebar-toggle').addEventListener('click', () => this.openSidebar());
     document.getElementById('sidebar-close').addEventListener('click', () => this.closeSidebar());
     document.getElementById('sidebar-scrim').addEventListener('click', () => this.closeSidebar());
-    document.getElementById('access-level').addEventListener('change', (event) => this.changeAccessLevel(event.target.value));
+    document.getElementById('access-code-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      this.applyAccessCode();
+    });
+    document.getElementById('access-code-reset').addEventListener('click', () => this.resetAccessCode());
+    document.getElementById('access-code-input').addEventListener('input', () => this.setAccessCodeError(''));
 
     this.searchInput.addEventListener('input', () => this.updateSearch());
     this.searchInput.addEventListener('keydown', (event) => this.handleSearchKeydown(event));
@@ -274,15 +280,23 @@ class App {
   }
 
   updateAccessControl() {
-    const select = document.getElementById('access-level');
-    select.value = this.accessLevel;
     const level = getAccessLevel(this.accessLevel);
+    document.getElementById('access-level-name').textContent = level.name;
     document.getElementById('access-description').textContent = level.description;
   }
 
-  changeAccessLevel(levelId) {
+  setAccessCodeError(message = '') {
+    const input = document.getElementById('access-code-input');
+    const error = document.getElementById('access-code-error');
+    error.textContent = message;
+    error.hidden = !message;
+    if (message) input.setAttribute('aria-invalid', 'true');
+    else input.removeAttribute('aria-invalid');
+  }
+
+  changeAccessLevel(levelId, { notify = true } = {}) {
     if (!ACCESS_LEVELS.some((level) => level.id === levelId)) {
-      this.notify('Выбран неизвестный уровень. Выберите значение из списка.', 'error');
+      if (notify) this.notify('Выбран неизвестный уровень. Введите действительный игровой код доступа.', 'error');
       this.updateAccessControl();
       return;
     }
@@ -290,15 +304,57 @@ class App {
     writeStorage(ACCESS_KEY, levelId);
     this.updateAccessControl();
     const level = getAccessLevel(levelId);
-    this.notify(`Уровень оформления изменён на «${level.name}». Это игровая настройка, не подтверждение полномочий.`, 'info');
+    if (notify) this.notify(`Уровень оформления изменён на «${level.name}». Это игровая настройка, не подтверждение полномочий.`, 'info');
     if (this.currentRouteId === 'reports') this.renderRoute({ focus: false });
+  }
+
+  async applyAccessCode() {
+    if (this.accessCodePending) return;
+    this.accessCodePending = true;
+    const input = document.getElementById('access-code-input');
+    const submit = document.getElementById('access-code-submit');
+    const reset = document.getElementById('access-code-reset');
+    submit.disabled = true;
+    reset.disabled = true;
+    try {
+      const { levelId, recognized } = await resolveAccessCode(input.value);
+      if (!recognized) {
+        this.changeAccessLevel('delta', { notify: false });
+        const message = 'Код не распознан. Проверьте значение и регистр либо сбросьте уровень до Дельты.';
+        this.setAccessCodeError(message);
+        this.notify(message, 'error');
+        return;
+      }
+      this.changeAccessLevel(levelId, { notify: false });
+      input.value = '';
+      this.setAccessCodeError('');
+      const level = getAccessLevel(levelId);
+      this.notify(`Игровой уровень «${level.name}» применён. Это не подтверждение реальных полномочий.`, 'success');
+    } catch (error) {
+      this.setAccessCodeError(error.message);
+      this.notify(error.message, 'error');
+    } finally {
+      this.accessCodePending = false;
+      submit.disabled = false;
+      reset.disabled = false;
+    }
+  }
+
+  resetAccessCode() {
+    if (this.accessCodePending) return;
+    const input = document.getElementById('access-code-input');
+    input.value = '';
+    this.setAccessCodeError('');
+    this.changeAccessLevel('delta', { notify: false });
+    this.notify('Уровень оформления сброшен до «Дельта». Введите другой игровой код для изменения уровня.', 'info');
+    input.focus();
   }
 
   requireAccess(levelId) {
     const level = getAccessLevel(levelId);
-    this.notify(`Для этой формы требуется уровень «${level.name}». Измените уровень оформления в боковой панели.`, 'warning');
+    this.notify(`Для этой формы требуется уровень «${level.name}». Введите игровой код доступа в боковой панели.`, 'warning');
     this.openSidebar();
-    document.getElementById('access-level').focus();
+    document.getElementById('access-code-input').focus();
   }
 
   openSidebar() {

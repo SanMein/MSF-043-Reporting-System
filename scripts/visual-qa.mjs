@@ -249,6 +249,23 @@ async function clickSelector(client, selector) {
   await client.send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...rectangle, button: 'left', clickCount: 1 });
 }
 
+async function setInputValue(client, selector, value) {
+  await evaluate(client, `(() => {
+    const input = document.querySelector(${JSON.stringify(selector)});
+    if (!input) return false;
+    input.value = ${JSON.stringify(value)};
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  })()`);
+}
+
+async function ensureSidebarOpen(client) {
+  if (await evaluate(client, 'window.innerWidth <= 900 && !document.body.classList.contains(\'sidebar-open\')')) {
+    await clickSelector(client, '#sidebar-toggle');
+    await delay(250);
+  }
+}
+
 async function dismissToasts(client) {
   await evaluate(client, `(() => {
     document.querySelectorAll('#toast-region .toast-close').forEach((button) => button.click());
@@ -270,6 +287,85 @@ async function key(client, keyValue, code, virtualCode, modifiers = 0) {
   await client.send('Input.dispatchKeyEvent', { type: 'keyUp', key: keyValue, code, modifiers, windowsVirtualKeyCode: virtualCode });
 }
 
+async function exerciseAccessCode(client) {
+  await ensureSidebarOpen(client);
+  await setInputValue(client, '#access-code-input', 'НЕВЕРНЫЙ-КОД-ДЛЯ-QA');
+  await evaluate(client, 'document.querySelector(\'#access-code-form\').requestSubmit(); true');
+  await waitForFunction(client, 'document.querySelector(\'#access-code-error\').textContent.includes(\'Код не распознан\')');
+  if (await evaluate(client, 'document.querySelector(\'#access-level-name\').textContent !== \'Дельта\'')) {
+    throw new Error('Неверный код доступа изменил игровой уровень');
+  }
+
+  await ensureSidebarOpen(client);
+  await clickSelector(client, '#access-code-reset');
+  await waitForFunction(client, 'document.querySelector(\'#access-code-error\').hidden && document.querySelector(\'#access-code-input\').value === \'\'');
+
+  if (process.env.MSF043_QA_ACCESS_CODE) {
+    await ensureSidebarOpen(client);
+    await setInputValue(client, '#access-code-input', process.env.MSF043_QA_ACCESS_CODE);
+    await evaluate(client, 'document.querySelector(\'#access-code-form\').requestSubmit(); true');
+    await waitForFunction(client, 'document.querySelector(\'#access-level-name\').textContent === \'Гамма\' && document.querySelector(\'#access-code-input\').value === \'\'');
+    await ensureSidebarOpen(client);
+    await clickSelector(client, '#access-code-reset');
+    await waitForFunction(client, 'document.querySelector(\'#access-level-name\').textContent === \'Дельта\'');
+  }
+
+  if (await evaluate(client, 'document.body.classList.contains(\'sidebar-open\') && window.innerWidth <= 900')) {
+    await clickSelector(client, '#sidebar-close');
+  }
+  await dismissToasts(client);
+}
+
+async function exerciseWebhook(client) {
+  const url = 'https://discord.com/api/webhooks/12345678901234567/abcdefghijklmnopqrstuvwxyz123456';
+  let paused = 0;
+  let posts = 0;
+  let fulfillmentError = null;
+  const unsubscribe = client.on('Fetch.requestPaused', (event) => {
+    paused += 1;
+    if (event.request.method === 'POST') posts += 1;
+    const preflight = event.request.method === 'OPTIONS';
+    client.send('Fetch.fulfillRequest', {
+      requestId: event.requestId,
+      responseCode: preflight ? 204 : 200,
+      responseHeaders: [
+        { name: 'Access-Control-Allow-Origin', value: '*' },
+        { name: 'Access-Control-Allow-Methods', value: 'POST, OPTIONS' },
+        { name: 'Access-Control-Allow-Headers', value: 'Content-Type' },
+        { name: 'Content-Type', value: 'application/json' }
+      ],
+      body: preflight ? undefined : Buffer.from('{}').toString('base64')
+    }).catch((error) => { fulfillmentError = error; });
+  });
+
+  await client.send('Fetch.enable', {
+    patterns: [{ urlPattern: 'https://discord.com/*', requestStage: 'Request' }]
+  });
+  try {
+    await setInputValue(client, '#webhook-url', url);
+    await dismissToasts(client);
+    await evaluate(client, 'document.querySelector(\'#webhook-form\').scrollIntoView({ block: \'center\', behavior: \'instant\' }); true');
+    await delay(150);
+    await screenshot(client, `webhook-${await evaluate(client, 'window.innerWidth')}.png`);
+    await clickSelector(client, '#webhook-submit');
+    await waitForFunction(client, 'document.querySelector(\'#confirm-dialog\').open');
+    await clickSelector(client, '#confirm-cancel');
+    await waitForFunction(client, '!document.querySelector(\'#confirm-dialog\').open');
+    if (paused !== 0) throw new Error('Webhook отправлен без подтверждения');
+
+    await clickSelector(client, '#webhook-submit');
+    await waitForFunction(client, 'document.querySelector(\'#confirm-dialog\').open');
+    await clickSelector(client, '#confirm-accept');
+    await waitForFunction(client, 'document.querySelector(\'#toast-region\').textContent.includes(\'Рапорт отправлен в Discord\')');
+    await waitForFunction(client, 'document.querySelector(\'#webhook-url\').value === \'\'');
+    if (fulfillmentError) throw fulfillmentError;
+    if (posts !== 1) throw new Error(`Ожидался один POST webhook, получено: ${posts}`);
+  } finally {
+    unsubscribe();
+    await client.send('Fetch.disable');
+  }
+}
+
 async function exerciseEditor(client) {
   await clickSelector(client, '[data-report-id="absence"]');
   await waitForFunction(client, 'Boolean(document.querySelector(\'#report-form\'))');
@@ -285,6 +381,9 @@ async function exerciseEditor(client) {
     errors: document.querySelectorAll('[aria-invalid="true"]').length
   }))())`);
   if (valid.progress !== 100 || !valid.disclaimer || valid.errors !== 0) throw new Error(`Ошибка сценария формы: ${JSON.stringify(valid)}`);
+
+  await exerciseWebhook(client);
+  await dismissToasts(client);
 
   try {
     await client.send('Browser.grantPermissions', {
@@ -445,9 +544,10 @@ async function main() {
       assertNoOverflow(initial, viewport.name);
       if (initial.cards !== 5) throw new Error(`${viewport.name}: найдено ${initial.cards} карточек вместо пяти`);
       await screenshot(client, `${viewport.name}.png`);
+      await exerciseAccessCode(client);
       await exerciseEditor(client);
       await checkThemes(client, viewport.width, viewport.name);
-      console.log(`✓ ${viewport.width}px: раскладка, форма, копирование, поиск и 10 тем`);
+      console.log(`✓ ${viewport.width}px: раскладка, код доступа, webhook, форма, копирование, поиск и 10 тем`);
     }
 
     if (runtimeErrors.length) throw new Error(`Ошибки консоли на рабочих сценариях:\n${runtimeErrors.join('\n')}`);
